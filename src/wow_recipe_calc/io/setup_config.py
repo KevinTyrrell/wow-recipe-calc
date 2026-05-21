@@ -61,11 +61,9 @@ class SetupConfig:
         }
 
     def enter_tsm_api_key(self) -> str:
-        return password("Please enter your TSM API Key:",
+        return password("TSM API Key Required",
             instruction = (
-                "\nPaste in your copied key by pressing the SHIFT and INSERT keys.\n"
-
-                "\nYour TSM API Key can be found by visiting the following URL:\n"
+                "\n\nYour TSM API Key can be found on TradeSkillMaster's account portal:\n"
                 "(You can copy this URL by sweeping and pressing the SHIFT and CTRL and C keys)\n\n"
 
                 "https://id.tradeskillmaster.com/realms/app/account"
@@ -76,10 +74,10 @@ class SetupConfig:
                 "This key, along with your other responses, will be stored & loaded locally.\n"
 
                 "\nThe TSM API Key is required to retrieve auction house pricing data.\n"
-                "Due to daily API request limits, we must request the entire auction\n"
-                "house's pricing data all at once. This may lead to long start-up times.\n"
-                "This pricing data is considered stale after three hours, and will be\n"
-                "requested again, on next run, after that threshold of time is exceeded.\n"
+                "Pricing data becomes stale and will be re-requested after three hours.\n"
+                "The application may become temporarily unresponsive when pricing is requested.\n"
+
+                "\nPaste in your copied key by pressing the SHIFT and INSERT keys.\n"
 
                 "\nEnter TSM API Key: "
             )).ask()

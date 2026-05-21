@@ -98,9 +98,14 @@ class CraftingApp:
             logger.info("no config environment found, running setup")
         except (OSError, ValueError) as e:
             logger.error(f"config cannot be loaded, running setup: {e}")
-        config: SetupConfig = SetupConfig(self.__tsm_client)  # run first-time setup
-        env.update(config.full_setup())  # run user through questionnaire
+        self._full_setup(env)  # run user through questionnaire
         return env
+
+    def _full_setup(self, environment: Environment) -> None:
+        config: SetupConfig = SetupConfig(self.__tsm_client)
+        environment.update(config.full_setup())
+        import ctypes  # round-about way to attempt to get rid of the console
+        ctypes.windll.kernel32.FreeConsole()
 
     @staticmethod  # helper method
     def _save_resource(resource: Saveable) -> None:

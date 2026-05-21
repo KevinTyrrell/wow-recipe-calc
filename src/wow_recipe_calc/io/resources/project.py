@@ -34,6 +34,7 @@ _TOML_CONFIG_NAME: str = "name"
 _TOML_CONFIG_VERSION: str = "version"
 _TOML_CONFIG_KEY: str = "project"
 _RUN_AS_EXE_MARKER: str = "frozen"
+_ROOT_REQ_FOLDER: str = "cache"
 _ROOT_LANDMARKS: list[str] = [
     "LICENSE", "src", "pyproject.toml", ".git", ".idea", "setup.py", "setup.cfg", ".vscode", "res" ]
 
@@ -41,18 +42,26 @@ _ROOT_LANDMARKS: list[str] = [
 class Project(Enum):
     APP = "APP"  # Singleton enum
 
-    @staticmethod
+    @classmethod
     @cache
-    def root() -> Path:
+    def root(cls) -> Path:
         """
         :return: Path to the root folder of the project, detected by landmark files
         """
+        root_dir: Path = cls._find_root()
+        cache_dir: Path = root_dir / _ROOT_REQ_FOLDER
+        cache_dir.mkdir(exist_ok = True)  # ensure cache is present
+        return root_dir
+
+    @staticmethod
+    def _find_root() -> Path:
         if getattr(sys, _RUN_AS_EXE_MARKER, False):  # project is ran by exe
             return Path(sys.executable).resolve().parent
         for parent in Path(__file__).parents:
             if any((parent / lm).exists() for lm in _ROOT_LANDMARKS):
                 return parent
         raise FileNotFoundError("project root could not be ascertained")
+
 
     @staticmethod
     @cache
