@@ -28,36 +28,40 @@ class WindowBanner(QWidget):
         self.setAttribute(Qt.WA_StyledBackground, True)
         self.setObjectName(C.Banner.HANDLE)
         self.setFixedHeight(C.Banner.HEIGHT)
-        pin, buttons = self.make_buttons(window)
-        self.install_layout(self.make_title(), pin, buttons)
-        dragger: WindowDragMover = WindowDragMover(window, self)
-        self.installEventFilter(dragger)  # Allow banner to be dragged
+        button_w, button_h = C.Banner.Button.WIDTH, C.Banner.Button.HEIGHT
+        options: OptionsButton = OptionsButton(window, button_w, button_h)
+        pin: PinButton = PinButton(window, button_w, button_h)
+        hide: MinimizeButton = MinimizeButton(window, button_w, button_h)
+        close: CloseButton = CloseButton(window, button_w, button_h)
+        ctn_left: QWidget = self.make_button_container(options, pin)
+        ctn_right: QWidget = self.make_button_container(hide, close)
+        self.install_layout(self.make_title(), ctn_left, ctn_right)
+        self.install_dragging(window)
 
-    def install_layout(self, title: QLabel, pin_button: QWidget, buttons: QWidget) -> None:
+    def install_layout(self, title: QLabel, left_buttons: QWidget, right_buttons: QWidget) -> None:
         layout: QHBoxLayout = QHBoxLayout(self)
         layout.setContentsMargins(*C.Banner.MARGINS)
-        layout.addWidget(pin_button)
-        spacer: QWidget = QWidget()
-        spacer.setFixedWidth(C.Banner.OFFSET)
-        layout.addWidget(spacer)
+        layout.addWidget(left_buttons)
         layout.addStretch()
         layout.addWidget(title)
         layout.addStretch()
-        layout.addWidget(buttons)
+        layout.addWidget(right_buttons)
 
-    def make_buttons(self, window: QWidget) -> tuple[QWidget, QWidget]:
+    def install_dragging(self, window: QWidget) -> None:
+        dragger: WindowDragMover = WindowDragMover(window, self)
+        self.installEventFilter(dragger)  # Allow banner to be dragged
+
+    @staticmethod
+    def make_button_container(left: QWidget, right: QWidget) -> QWidget:
         container: QWidget = QWidget()
         layout: QHBoxLayout = QHBoxLayout(container)
         layout.setContentsMargins(0, 0, 0, 0)
-        pin: PinButton = PinButton(window, C.Banner.Button.WIDTH, C.Banner.Button.HEIGHT)
-        hide: MinimizeButton = MinimizeButton(window, C.Banner.Button.WIDTH, C.Banner.Button.HEIGHT)
-        close: CloseButton = CloseButton(window, C.Banner.Button.WIDTH, C.Banner.Button.HEIGHT)
-        pin.setToolTip(C.Banner.Button.Pin.TOOLTIP)
-        layout.addWidget(hide)
-        layout.addWidget(close)
-        return pin, container
+        layout.addWidget(left)
+        layout.addWidget(right)
+        return container
 
-    def make_title(self) -> QLabel:
+    @staticmethod
+    def make_title() -> QLabel:
         label: QLabel = QLabel(C.Banner.TITLE)
         label.setAlignment(Qt.AlignCenter)
         label.setAttribute(Qt.WA_TransparentForMouseEvents)
@@ -90,25 +94,47 @@ class MinimizeButton(BannerPushButton):
         self._window.showMinimized()
 
 
-class PinButton(BannerPushButton):
-    def __init__(self, window: QWidget, width: int, height: int) -> None:
-        super().__init__(window, C.Banner.Button.Pin.HANDLE_OFF, C.Banner.Button.Pin.SYMBOL, width, height)
-        self.__pinned: bool = False
-        self._refresh_style()
+class ToggleButton(BannerPushButton):
+    def __init__(self, window: QWidget, style_on: str, style_off: str, symbol: str, width: int, height: int) -> None:
+        super().__init__(window, style_off, symbol, width, height)
+        self.__style_on: str = style_on
+        self.__style_off: str = style_off
+        self.__toggled: bool = False
 
     def button_clicked(self) -> None:
-        self.__pinned = not self.__pinned
-        flags: Qt.WindowFlags = self._window.windowFlags()
-        if self.__pinned: self._window.setWindowFlags(flags | Qt.WindowStaysOnTopHint)  # disable
-        else: self._window.setWindowFlags(flags & ~Qt.WindowStaysOnTopHint)  # enable
-        self._window.show()  # required — setWindowFlags hides the window
+        self.__toggled = not self.__toggled
         self._refresh_style()
 
     def _refresh_style(self) -> None:
-        # Swap object name so QSS can target pinned vs unpinned state
-        self.setObjectName(C.Banner.Button.Pin.HANDLE_ON if self.__pinned else C.Banner.Button.Pin.HANDLE_OFF)
+        # Swap object name so QSS can stylize toggled vs. untoggled states
+        self.setObjectName(self.__style_on if self.__toggled else self.__style_off)
         self.style().unpolish(self)  # Force QSS to refresh the frame
         self.style().polish(self)
+
+    @property
+    def activated(self) -> bool: return self.__toggled
+
+
+class PinButton(ToggleButton):
+    def __init__(self, window: QWidget, width: int, height: int) -> None:
+        super().__init__(window, C.Banner.Button.Pin.HANDLE_ON, C.Banner.Button.Pin.HANDLE_OFF,
+                         C.Banner.Button.Pin.SYMBOL, width, height)
+        self.setToolTip(C.Banner.Button.Pin.TOOLTIP)
+
+    def button_clicked(self) -> None:
+        super().button_clicked()
+        print(f"button is now {self.activated}")
+        flags: Qt.WindowFlags = self._window.windowFlags()
+        if self.activated: self._window.setWindowFlags(flags | Qt.WindowStaysOnTopHint)  # disable
+        else: self._window.setWindowFlags(flags & ~Qt.WindowStaysOnTopHint)  # enable
+        self._window.show()  # required — setWindowFlags hides the window
+
+
+class OptionsButton(ToggleButton):
+    def __init__(self, window: QWidget, width: int, height: int) -> None:
+        super().__init__(window, C.Banner.Button.Options.HANDLE_ON, C.Banner.Button.Options.HANDLE_OFF,
+                         C.Banner.Button.Options.SYMBOL, width, height)
+        self.setToolTip(C.Banner.Button.Options.TOOLTIP)
 
 
 class WindowDragMover(QObject):

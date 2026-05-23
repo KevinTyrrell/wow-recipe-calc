@@ -34,7 +34,6 @@ class Banner:
     HANDLE: str = "banner"
     MARGINS: tuple[int, int, int, int] = (12, 0, 12, 0)
     HEIGHT: int = 48
-    OFFSET: int = 30  # pixel space to nudge title
     class Button:
         WIDTH: int = 32
         HEIGHT : int = 24
@@ -44,6 +43,11 @@ class Banner:
         class Close:
             HANDLE: str = "close"
             SYMBOl: str = "✕"
+        class Options:
+            HANDLE_ON: str = "options-shown"
+            HANDLE_OFF: str = "options-hidden"
+            SYMBOL: str = "⛭"
+            TOOLTIP: str = "Opens and closes the options panel"
         class Pin:
             HANDLE_OFF: str = "pin"
             HANDLE_ON: str = "unpin"
