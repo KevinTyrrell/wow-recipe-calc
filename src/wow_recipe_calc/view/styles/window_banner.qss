@@ -71,3 +71,45 @@ QWidget#banner QPushButton#pin:hover {
 QWidget#banner QPushButton#unpin:hover {
     background-color: #ff8c00;
 }
+
+/* =========================
+   Options Button
+========================= */
+
+/* Shared styling */
+QWidget#banner QPushButton#options-shown,
+QWidget#banner QPushButton#options-hidden {
+    color: #dddddd;
+    font-size: 10px;
+    font-weight: bold;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 12px;
+}
+
+/* Hidden / inactive state */
+QWidget#banner QPushButton#options-hidden {
+    background-color: #444444;
+}
+
+QWidget#banner QPushButton#options-hidden:hover {
+    background-color: #666666;
+}
+
+QWidget#banner QPushButton#options-hidden:pressed {
+    background-color: #333333;
+}
+
+/* Shown / active state */
+QWidget#banner QPushButton#options-shown {
+    background-color: #4b6899;
+    color: white;
+}
+
+QWidget#banner QPushButton#options-shown:hover {
+    background-color: #5d7fb8;
+}
+
+QWidget#banner QPushButton#options-shown:pressed {
+    background-color: #3c557a;
+}

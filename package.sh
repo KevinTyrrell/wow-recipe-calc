@@ -25,7 +25,7 @@ ZIP_NAME="${EXE_NAME}-v${VERSION}.zip"
 cleanup() {
     rm -f "$SPEC_FILE"
     rm -rf "$DIST_DIR" "$BUILD_DIR"
-	#rm -rf "$APP_NAME"
+	rm -rf "$APP_NAME"
 	ding
 }
 trap cleanup EXIT

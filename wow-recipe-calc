@@ -1,2 +1,2 @@
 #!/bin/bash
-(cd src && python -m wow_recipe_calc.main "$@")
+(cd src && poetry run python -m wow_recipe_calc.main "$@")
