@@ -15,6 +15,7 @@
 #  along with this program.  If not, see <https://www.gnu.org/licenses/>
 
 from __future__ import annotations
+
 from abc import ABC, abstractmethod
 from collections.abc import Iterator, Mapping, MutableMapping
 from enum import Enum
@@ -23,8 +24,8 @@ from pathlib import Path
 from typing import Generic, Optional, TypeVar, overload, runtime_checkable, Protocol
 import sys
 
-_KT: TypeVar = TypeVar("_KT")  # key of each pairing
-_VT: TypeVar = TypeVar("_VT")  # value of each pairing
+_KT = TypeVar("_KT")  # key of each pairing
+_VT = TypeVar("_VT")  # value of each pairing
 
 _T: TypeVar = TypeVar("_T")  # # Needed for wild-card param of MutableMapping.pop
 _POP_SENTINEL: object = object()  # distinguishes between 'None' 2nd param and missing 2nd param

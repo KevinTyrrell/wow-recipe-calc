@@ -1,6 +1,6 @@
 [project]
 name = "wow-recipe-calc"
-version = "1.0.1"
+version = "2.0.0"
 description = "GUI-driven WoW profession analyzer for material aggregation, cost calculation, and optimized crafting sequences"
 authors = [
     {name = "Kevin Tyrrell", email = "kev070892@gmail.com"}
@@ -11,7 +11,8 @@ dependencies = [
     "requests>=2.33.1,<3.0.0",
     "beautifulsoup4>=4.14.3,<5.0.0",
     "questionary>=2.1.1,<3.0.0",
-    "pyside6>=6.11.0,<7.0.0"
+    "pyside6>=6.11.0,<7.0.0",
+    "platformdirs>=4.0.0"
 ]
 
 [project.scripts]
