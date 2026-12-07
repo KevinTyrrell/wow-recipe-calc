@@ -21,8 +21,8 @@ from collections.abc import Mapping
 from pathlib import Path
 from logging import getLogger, Logger
 
-from wow_recipe_calc.io.resources.json_store import JsonStore
-from wow_recipe_calc.io.resources.project import Saveable
+from wow_recipe_calc.io_reserved_name.resources.json_store import JsonStore
+from wow_recipe_calc.io_reserved_name.resources.project import Saveable
 from wow_recipe_calc.client.wh_client import WHClient
 from wow_recipe_calc.crafts.recipe.recipe import Recipe
 

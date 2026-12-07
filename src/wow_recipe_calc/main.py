@@ -19,10 +19,10 @@ from argparse import Namespace as ArgNamespace
 from pathlib import Path
 from typing import Optional, TextIO
 
-from wow_recipe_calc.io.resources.project import Project
+from wow_recipe_calc.io_reserved_name.resources.project import Project
 from wow_recipe_calc.util.log_manager import LogManager
 from wow_recipe_calc.crafting_app import CraftingApp
-from wow_recipe_calc.io.arguments import parse_args
+from wow_recipe_calc.io_reserved_name.arguments import parse_args
 from wow_recipe_calc.view.ui_manager import UIManager
 
 logger: Logger = getLogger(__name__)

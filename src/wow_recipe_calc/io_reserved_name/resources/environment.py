@@ -16,7 +16,7 @@
 
 from logging import getLogger, Logger
 
-from wow_recipe_calc.io.resources.project import MutableResource
+from wow_recipe_calc.io_reserved_name.resources.project import MutableResource
 from wow_recipe_calc.util.json_wrapper import JsonWrappable
 
 logger: Logger = getLogger(__name__)

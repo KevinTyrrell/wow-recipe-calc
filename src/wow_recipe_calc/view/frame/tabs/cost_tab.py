@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
                                QScrollArea, QFrame, QSizePolicy)
 from PySide6.QtCore import Qt
 
-from wow_recipe_calc.io.resources.project import Project
+from wow_recipe_calc.io_reserved_name.resources.project import Project
 from wow_recipe_calc.crafts.craft_planner import CraftPlan
 from wow_recipe_calc.crafts.recipe.recipe import Recipe
 from wow_recipe_calc.view.frame.tabs.plan_tab import PlanTab

@@ -43,7 +43,10 @@ class Project:
     @classmethod
     @cache
     def metadata(cls) -> ProjectMetadata:
-        with (cls.resource_root() / cls._TOML_LANDMARK).open("rb") as file:
+        """
+        :return: Project metadata provided by .toml in the root directory
+        """
+        with (cls.resource_root() / cls._TOML_LANDMARK).open("rb") as file:  # read bytes
             metadata: Optional[dict] = tomllib.load(file).get("project", None)
         if not metadata: raise KeyError(f"[project] table missing from {cls._TOML_LANDMARK}")
         expected: set[str] = { field.name for field in fields(ProjectMetadata) }

@@ -22,10 +22,10 @@ from functools import partial
 
 from wow_recipe_calc.client.wh_client import WHClient
 from wow_recipe_calc.client.tsm_client import TSMClient
-from wow_recipe_calc.io.enums import Expansion, Profession
-from wow_recipe_calc.io.resources.project import Saveable
-from wow_recipe_calc.io.resources.environment import Environment
-from wow_recipe_calc.io.setup_config import SetupConfig
+from wow_recipe_calc.io_reserved_name.enums import Expansion, Profession
+from wow_recipe_calc.io_reserved_name.resources.project import Saveable
+from wow_recipe_calc.io_reserved_name.resources.environment import Environment
+from wow_recipe_calc.io_reserved_name.setup_config import SetupConfig
 from wow_recipe_calc.crafts.craft_planner import CraftPlanner, CraftPlan
 from wow_recipe_calc.crafts.item_db import ItemDB
 from wow_recipe_calc.crafts.recipe.recipe_book import RecipeBook

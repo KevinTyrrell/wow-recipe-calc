@@ -27,7 +27,7 @@ from PySide6.QtGui import QIcon
 
 from wow_recipe_calc.crafting_app import CraftingApp
 from wow_recipe_calc.util.log_manager import LogManager
-from wow_recipe_calc.io.resources.project import Project
+from wow_recipe_calc.io_reserved_name.resources.project import Project
 from wow_recipe_calc.crafts.item_db import ItemEntry, RecipeEntry
 from wow_recipe_calc.crafts.recipe.recipe_state import RecipeStateCore
 from wow_recipe_calc.crafts.recipe.recipe import Recipe

@@ -21,7 +21,7 @@ from logging import getLogger, Logger
 from typing import TypeVar, Generic, Callable, Iterator
 from dataclasses import dataclass
 
-from wow_recipe_calc.io.resources.project import MutableResource
+from wow_recipe_calc.io_reserved_name.resources.project import MutableResource
 
 logger: Logger = getLogger(__name__)
 

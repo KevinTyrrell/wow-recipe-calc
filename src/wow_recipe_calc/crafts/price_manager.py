@@ -18,9 +18,9 @@ from pathlib import Path
 from typing import Optional
 from logging import getLogger, Logger
 
-from wow_recipe_calc.io.resources.project import Saveable, Resource
-from wow_recipe_calc.io.resources.json_store import load_json, JsonValue
-from wow_recipe_calc.io.resources.ttl_cache import TTLCache, CachePolicy
+from wow_recipe_calc.io_reserved_name.resources.project import Saveable, Resource
+from wow_recipe_calc.io_reserved_name.resources.json_store import load_json, JsonValue
+from wow_recipe_calc.io_reserved_name.resources.ttl_cache import TTLCache, CachePolicy
 from wow_recipe_calc.crafts.item_db import ItemDB
 from wow_recipe_calc.client.tsm_client import TSMClient
 from wow_recipe_calc.util.json_wrapper import wrap_json
