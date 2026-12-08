@@ -17,13 +17,10 @@
 import unittest
 
 from wow_recipe_calc.tsm.realm import *
-from wow_recipe_calc.tsm.realm import _GameMode
 
 
 class TestRealms(unittest.TestCase):
-    def test_realm_structure(self) -> None:
-        for game, wrapped in zip(Game, _GameMode):
-            self.assertEqual(wrapped, _GameMode.from_game(game))
+    pass
 
 
 if __name__ == '__main__':

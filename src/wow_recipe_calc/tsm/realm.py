@@ -16,22 +16,25 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import TypeVar, Optional, Any, Self, Mapping
-from enum import Enum, EnumMeta, _EnumDict
-from threading import Lock as Mutex
-from csv import reader as CSVReader
 from collections import defaultdict
+from dataclasses import dataclass
+from typing import Optional, Any, Self, Mapping, Iterator, Callable
+from enum import Enum
+from threading import Lock as Mutex
+from csv import DictReader as CSVReader
+from pathlib import Path
 
 from wow_recipe_calc.env.project import Project
+from wow_recipe_calc.env.constants import FILE_ENCODING
 
 
 class _LabeledEnum(Enum):
     reverse_map: Mapping[str, Self]
 
-    def __init__(self, code: str, label: str) -> None:
-        self.code = code
-        self.label = label
+    def __init__(self, slug: str, code: str, label: Optional[str] = None) -> None:
+        self.slug: str = slug
+        self.code: str = code
+        self.label: str = code if label is None else code
 
     def __init_subclass__(cls, **kwargs: Any) -> None:  # allow enum lookup by code
         super().__init_subclass__(**kwargs)
@@ -39,17 +42,10 @@ class _LabeledEnum(Enum):
 
 
 class Region(_LabeledEnum):
-    KR = ("KR", "Korea")
-    TW = ("TW", "Taiwan")
-    US = ("US", "United States")
-    EU = ("EU", "Europe")
-
-
-class Game(_LabeledEnum):
-    RETAIL = ("retail", "Retail")
-    PROGRESSION = ("progression", "Progression")
-    CLASSIC = ("classic", "Classic")
-    FOREVER = ("forever", "Forever")
+    KR = ("kr", "KR", "Korea")
+    TW = ("tw", "TW", "Taiwan")
+    US = ("us", "US", "United States")
+    EU = ("eu", "EU", "Europe")
 
 
 class Faction(_LabeledEnum):
@@ -60,55 +56,45 @@ class Faction(_LabeledEnum):
 class Variant(_LabeledEnum):
     HC = ("hc", "Hardcore")
     SOD = ("sod", "Season of Discovery")
-    FRESH = ("fresh", "Fresh")
-
-_TGameModeMeta = TypeVar("_TGameModeMeta", bound = "_GameModeMeta")
-
-
-class _GameModeMeta(EnumMeta):
-    def __new__(mcs: type[_TGameModeMeta], cls_name: str, bases: tuple[type, ...],
-                classdict: _EnumDict, **kwargs: Any) -> _TGameModeMeta:
-        cls: _TGameModeMeta = super().__new__(mcs, cls_name, bases, classdict, **kwargs)
-        if bases:  # Create the reverse map once the class has finished loading elements
-            cls._by_game = { mode.game: mode for mode in cls }  # type: ignore[attr-defined]
-        return cls
+    FRESH = ("fresh", "Anniversary")
+    ERA = ("era", "Era")
 
 
-class _GameMode(Enum, metaclass = _GameModeMeta):
-    RETAIL = Game.RETAIL
-    PROGRESSION = (Game.PROGRESSION, frozenset(Faction))
-    CLASSIC = (Game.CLASSIC, frozenset(Faction), frozenset(Variant))
-    FOREVER = (Game.FOREVER, frozenset(Faction))
+class Game(_LabeledEnum):
+    RETAIL = ("retail", "retail", "Retail")
+    PROGRESSION = ("classic-progression", "progression", "Progression")
+    CLASSIC = ("classic", "classic", "Classic")
+    FOREVER = ("forever", "forever", "Forever")
 
-    _by_game: dict[Game, _GameMode]  # reverse map, defined in metaclass
-
-    def __init__(self, game: Game,
-                 factions: frozenset[Faction] = frozenset(), variants: frozenset[Variant] = frozenset()) -> None:
-        self.game: Game = game
-        self.factions: frozenset[Faction] = factions
-        self.variants: frozenset[Variant] = variants
-
-    @classmethod
-    def from_game(cls, game: Game) -> _GameMode:
-        try:
-            return cls._by_game[game]
-        except KeyError as err:
-            raise ValueError(f"unsupported game instance: {game}") from err
+    def __init__(self, slug: str, code: str, label: str,
+                 factions: frozenset[Faction] = frozenset(), variants: frozenset[Variant] = frozenset()):
+        super().__init__(slug, code, label)
+        self.factions = factions
+        self.variants = variants
 
 
 @dataclass(frozen = True, slots = True)
 class Realm:
-    name: str
-    region: Region
     game: Game
-    faction: Optional[Faction] = None
-    variant: Optional[Variant] = None
+    region: Region
+    name: str
+
+
+@dataclass(frozen = True, slots = True)
+class ClassicRealm(Realm):
+    faction: Faction
+
+
+@dataclass(frozen = True, slots = True)
+class RulesetRealm(ClassicRealm):
+    variant: Variant
+
 
 _RealmDatabase = Mapping[Game, Mapping[Region, tuple[Realm, ...]]]
 
 
 class RealmCatalog:
-    _INIT_FLAG: str = "_initialized"
+    _INIT_FLAG: str= "_initialized"
     _REALM_DIR: str = "data/realms"
     _CSV_NAME_FMT: str = "realm-names-{game}.csv"
 
@@ -127,50 +113,59 @@ class RealmCatalog:
     def __init__(self) -> None:
         if getattr(self, self._INIT_FLAG, False): return
         setattr(self, self._INIT_FLAG, True)
-        self.realms: _RealmDatabase = self.__load()
+        self.realms: _RealmDatabase = self._load()
+
+    def _create_realm_factory(self, columns: int) -> Callable[[Game, str, str, *str], Realm]:
+        match columns:
+            case 2:  # retail realm schema
+                def factory(game: Game, reg: str, name: str, *_: str) -> Realm:
+                    return Realm(game, self._parse_region(reg), name)
+            case 3:  # classic realm schema
+                def factory(game: Game, reg: str, name: str, *attributes: str) -> ClassicRealm:
+                    return ClassicRealm(game, self._parse_region(reg), name, self._parse_faction(*attributes))
+            case 4:  # classic ruleset realm schema
+                def factory(game: Game, reg: str, name: str, *attributes: str) -> RulesetRealm:
+                    region: Region = self._parse_region(reg)
+                    faction: Faction = self._parse_faction(attributes[0])
+                    variant: Variant = self._parse_variant(attributes[1])
+                    return RulesetRealm(game, region, name, faction, variant)
+            case _: raise ValueError(f"unsupported column count: {columns}")
+        return factory
+
+    def _parse_csv(self, game: Game, reader: CSVReader) -> Mapping[Region, tuple[Realm, ...]]:
+        if reader.fieldnames is None:
+            raise RuntimeError(f"csv {game.code} is missing header row")
+        bucket: defaultdict[Region, list[Realm]] = defaultdict(list)
+        cb: Callable[[Game, str, str, *str], Realm] = self._create_realm_factory(len(reader.fieldnames))
+        for row in reader:
+            reg, name, *attributes = row.values()
+            realm: Realm = cb(game, reg, name, *attributes)
+            bucket[realm.region].append(realm)
+        return { k: tuple(v) for k, v in bucket.items() }
+
+    def _load(self) -> _RealmDatabase:
+        buckets: Mapping[Game, Mapping[Region, tuple[Realm, ...]]] = dict()
+        for game in Game:
+            filename: str = self._CSV_NAME_FMT.format(game = game.code)
+            path: Path = Project.resource_root() / self._REALM_DIR / filename
+            with open(path, newline = "", encoding = FILE_ENCODING) as file:
+                buckets[game] = self._parse_csv(game, CSVReader(file))
+        return buckets
 
     @staticmethod
     def _parse_region(reg: str) -> Region:
         region: Optional[Region] = Region.reverse_map.get(reg)
-        if region is None: raise ValueError(f"invalid region name: {reg}")
+        if region is None: raise RuntimeError(f"invalid region identifier: {reg}")
         return region
 
     @staticmethod
-    def _parse_faction(name: str) -> tuple[str, Optional[Faction]]:
-        for faction in Faction:
-            prefix: str = name.removesuffix(f" - {faction.label}")
-            if len(prefix) != len(name):
-                return prefix, faction
-        return name, None
+    def _parse_faction(fact: str) -> Faction:
+        faction: Optional[Faction] = Faction.reverse_map.get(fact)
+        if faction is None: raise RuntimeError(f"invalid faction identifier: {fact}")
+        return faction
 
-    @classmethod
-    def _parse_row(cls, mode: _GameMode, reg: str, name: str) -> Realm:
-        region: Region = cls._parse_region(reg)
-        if mode.factions:
-            name, faction = cls._parse_faction(name)
-            return Realm(name, region, mode.game, faction)
-        return Realm(name, region, mode.game)
-
-    @classmethod
-    def _iterate_rows(cls, mode: _GameMode) -> Iterator[Realm]:
-        filename: str = cls._CSV_NAME_FMT.format(game = mode.game.label)
-        path: Path = Project.resource_root() / cls._REALM_DIR / filename
-        with open(path, "r") as csv_file:
-            reader: Iterator[list[str]] = CSVReader(csv_file); next(reader)  # consume header
-            for raw_region, raw_name in reader:
-                yield cls._parse_row(mode, raw_region, raw_name)
-
-    def __load(self) -> _RealmDatabase:
-        build: defaultdict[Game, defaultdict[Region, list[Realm]]] = (
-            defaultdict(lambda: defaultdict(list)))
-        for mode in _GameMode:
-            bucket: defaultdict[Region, list[Realm]] = build[mode.game]
-            for realm in self._iterate_rows(mode):
-                bucket[realm.region].append(realm)
-        return {
-            game: {
-                region: tuple(sorted(realms, key = lambda r: r.name))
-                for region, realms in regions.items()
-            }
-            for game, regions in build.items()
-        }
+    @staticmethod
+    def _parse_variant(var: str) -> Variant:
+        variant: Optional[Variant] = Variant.reverse_map.get(var)
+        if variant is None: raise RuntimeError(f"invalid faction identifier: {var}")
+        return variant

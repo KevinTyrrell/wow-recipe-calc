@@ -1,143 +1,143 @@
-region,name
-US,Atiesh - Horde
-US,Atiesh - Alliance
-US,Ashkandi - Horde
-US,Ashkandi - Alliance
-US,Westfall - Horde
-US,Westfall - Alliance
-US,Whitemane - Horde
-US,Whitemane - Alliance
-US,Faerlina - Horde
-US,Faerlina - Alliance
-US,Grobbulus - Horde
-US,Grobbulus - Alliance
-US,Skyfury - Horde
-US,Skyfury - Alliance
-US,Myzrael - Horde
-US,Myzrael - Alliance
-US,Old Blanchy - Horde
-US,Old Blanchy - Alliance
-US,Azuresong - Horde
-US,Azuresong - Alliance
-US,Mankrik - Horde
-US,Mankrik - Alliance
-US,Pagle - Horde
-US,Nazgrim - Horde
-US,Galakras - Horde
-US,Ra-den - Horde
-US,Lei Shen - Horde
-US,Immerseus - Horde
-US,Pagle - Alliance
-US,Nazgrim - Alliance
-US,Galakras - Alliance
-US,Ra-den - Alliance
-US,Lei Shen - Alliance
-US,Immerseus - Alliance
-US,Bloodsail Buccaneers - Horde
-US,Bloodsail Buccaneers - Alliance
-US,Sulfuras - Horde
-US,Sulfuras - Alliance
-US,Windseeker - Horde
-US,Windseeker - Alliance
-US,Benediction - Horde
-US,Benediction - Alliance
-US,Earthfury - Horde
-US,Earthfury - Alliance
-US,Maladath - Horde
-US,Maladath - Alliance
-US,Angerforge - Horde
-US,Angerforge - Alliance
-US,Eranikus - Horde
-US,Eranikus - Alliance
-US,Remulos - Horde
-US,Remulos - Alliance
-US,Yojamba - Horde
-US,Yojamba - Alliance
-US,Arugal (AU) - Horde
-US,Arugal (AU) - Alliance
-EU,Chromie - Horde
-EU,Chromie - Alliance
-EU,Flamegor - Horde
-EU,Flamegor - Alliance
-EU,Mandokir - Horde
-EU,Mandokir - Alliance
-EU,Everlook - Horde
-EU,Ook Ook - Horde
-EU,Everlook - Alliance
-EU,Ook Ook - Alliance
-EU,Auberdine - Horde
-EU,Auberdine - Alliance
-EU,Lakeshire - Horde
-EU,Lakeshire - Alliance
-EU,Pyrewood Village - Horde
-EU,Pyrewood Village - Alliance
-EU,Mirage Raceway - Horde
-EU,Shek'zeer - Horde
-EU,Garalon - Horde
-EU,Norushen - Horde
-EU,Hoptallus - Horde
-EU,Mirage Raceway - Alliance
-EU,Shek'zeer - Alliance
-EU,Garalon - Alliance
-EU,Norushen - Alliance
-EU,Hoptallus - Alliance
-EU,Razorfen - Horde
-EU,Razorfen - Alliance
-EU,Nethergarde Keep - Horde
-EU,Nethergarde Keep - Alliance
-EU,Patchwerk - Horde
-EU,Patchwerk - Alliance
-EU,Firemaw - Horde
-EU,Firemaw - Alliance
-EU,Gehennas - Horde
-EU,Gehennas - Alliance
-EU,Venoxis - Horde
-EU,Venoxis - Alliance
-EU,Hydraxian Waterlords - Horde
-EU,Hydraxian Waterlords - Alliance
-EU,Giantstalker - Horde
-EU,Giantstalker - Alliance
-EU,Sulfuron - Horde
-EU,Sulfuron - Alliance
-EU,Golemagg - Horde
-EU,Golemagg - Alliance
-EU,Mograine - Horde
-EU,Mograine - Alliance
-EU,Amnennar - Horde
-EU,Amnennar - Alliance
-EU,Ashbringer - Horde
-EU,Ashbringer - Alliance
-EU,Transcendence - Horde
-EU,Transcendence - Alliance
-EU,Earthshaker - Horde
-EU,Earthshaker - Alliance
-EU,Thekal - Horde
-EU,Thekal - Alliance
-EU,Jin'do - Horde
-EU,Jin'do - Alliance
-TW,Windseeker - Horde
-TW,Windseeker - Alliance
-TW,Murloc - Horde
-TW,Murloc - Alliance
-TW,Maraudon - Horde
-TW,Maraudon - Alliance
-TW,Ivus - Horde
-TW,Ivus - Alliance
-TW,Wushoolay - Horde
-TW,Wushoolay - Alliance
-TW,Zeliek - Horde
-TW,Zeliek - Alliance
-TW,Arathi Basin - Horde
-TW,Arathi Basin - Alliance
-TW,Golemagg - Horde
-TW,Golemagg - Alliance
-KR,Shimmering Flats - Horde
-KR,Shimmering Flats - Alliance
-KR,Lokholar - Horde
-KR,Lokholar - Alliance
-KR,Iceblood - Horde
-KR,Iceblood - Alliance
-KR,Ragnaros - Horde
-KR,Ragnaros - Alliance
-KR,Frostmourne - Horde
-KR,Frostmourne - Alliance
+region,name,faction
+US,Atiesh,Horde
+US,Atiesh,Alliance
+US,Ashkandi,Horde
+US,Ashkandi,Alliance
+US,Westfall,Horde
+US,Westfall,Alliance
+US,Whitemane,Horde
+US,Whitemane,Alliance
+US,Faerlina,Horde
+US,Faerlina,Alliance
+US,Grobbulus,Horde
+US,Grobbulus,Alliance
+US,Skyfury,Horde
+US,Skyfury,Alliance
+US,Myzrael,Horde
+US,Myzrael,Alliance
+US,Old Blanchy,Horde
+US,Old Blanchy,Alliance
+US,Azuresong,Horde
+US,Azuresong,Alliance
+US,Mankrik,Horde
+US,Mankrik,Alliance
+US,Pagle,Horde
+US,Nazgrim,Horde
+US,Galakras,Horde
+US,Ra-den,Horde
+US,Lei Shen,Horde
+US,Immerseus,Horde
+US,Pagle,Alliance
+US,Nazgrim,Alliance
+US,Galakras,Alliance
+US,Ra-den,Alliance
+US,Lei Shen,Alliance
+US,Immerseus,Alliance
+US,Bloodsail Buccaneers,Horde
+US,Bloodsail Buccaneers,Alliance
+US,Sulfuras,Horde
+US,Sulfuras,Alliance
+US,Windseeker,Horde
+US,Windseeker,Alliance
+US,Benediction,Horde
+US,Benediction,Alliance
+US,Earthfury,Horde
+US,Earthfury,Alliance
+US,Maladath,Horde
+US,Maladath,Alliance
+US,Angerforge,Horde
+US,Angerforge,Alliance
+US,Eranikus,Horde
+US,Eranikus,Alliance
+US,Remulos,Horde
+US,Remulos,Alliance
+US,Yojamba,Horde
+US,Yojamba,Alliance
+US,Arugal (AU),Horde
+US,Arugal (AU),Alliance
+EU,Chromie,Horde
+EU,Chromie,Alliance
+EU,Flamegor,Horde
+EU,Flamegor,Alliance
+EU,Mandokir,Horde
+EU,Mandokir,Alliance
+EU,Everlook,Horde
+EU,Ook Ook,Horde
+EU,Everlook,Alliance
+EU,Ook Ook,Alliance
+EU,Auberdine,Horde
+EU,Auberdine,Alliance
+EU,Lakeshire,Horde
+EU,Lakeshire,Alliance
+EU,Pyrewood Village,Horde
+EU,Pyrewood Village,Alliance
+EU,Mirage Raceway,Horde
+EU,Shek'zeer,Horde
+EU,Garalon,Horde
+EU,Norushen,Horde
+EU,Hoptallus,Horde
+EU,Mirage Raceway,Alliance
+EU,Shek'zeer,Alliance
+EU,Garalon,Alliance
+EU,Norushen,Alliance
+EU,Hoptallus,Alliance
+EU,Razorfen,Horde
+EU,Razorfen,Alliance
+EU,Nethergarde Keep,Horde
+EU,Nethergarde Keep,Alliance
+EU,Patchwerk,Horde
+EU,Patchwerk,Alliance
+EU,Firemaw,Horde
+EU,Firemaw,Alliance
+EU,Gehennas,Horde
+EU,Gehennas,Alliance
+EU,Venoxis,Horde
+EU,Venoxis,Alliance
+EU,Hydraxian Waterlords,Horde
+EU,Hydraxian Waterlords,Alliance
+EU,Giantstalker,Horde
+EU,Giantstalker,Alliance
+EU,Sulfuron,Horde
+EU,Sulfuron,Alliance
+EU,Golemagg,Horde
+EU,Golemagg,Alliance
+EU,Mograine,Horde
+EU,Mograine,Alliance
+EU,Amnennar,Horde
+EU,Amnennar,Alliance
+EU,Ashbringer,Horde
+EU,Ashbringer,Alliance
+EU,Transcendence,Horde
+EU,Transcendence,Alliance
+EU,Earthshaker,Horde
+EU,Earthshaker,Alliance
+EU,Thekal,Horde
+EU,Thekal,Alliance
+EU,Jin'do,Horde
+EU,Jin'do,Alliance
+TW,Windseeker,Horde
+TW,Windseeker,Alliance
+TW,Murloc,Horde
+TW,Murloc,Alliance
+TW,Maraudon,Horde
+TW,Maraudon,Alliance
+TW,Ivus,Horde
+TW,Ivus,Alliance
+TW,Wushoolay,Horde
+TW,Wushoolay,Alliance
+TW,Zeliek,Horde
+TW,Zeliek,Alliance
+TW,Arathi Basin,Horde
+TW,Arathi Basin,Alliance
+TW,Golemagg,Horde
+TW,Golemagg,Alliance
+KR,Shimmering Flats,Horde
+KR,Shimmering Flats,Alliance
+KR,Lokholar,Horde
+KR,Lokholar,Alliance
+KR,Iceblood,Horde
+KR,Iceblood,Alliance
+KR,Ragnaros,Horde
+KR,Ragnaros,Alliance
+KR,Frostmourne,Horde
+KR,Frostmourne,Alliance

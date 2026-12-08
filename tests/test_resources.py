@@ -19,7 +19,6 @@ import unittest
 from csv import DictReader as CSVReader
 from pathlib import Path
 
-from wow_recipe_calc.env.project import Project
 from wow_recipe_calc.tsm.realm import *
 
 
@@ -45,8 +44,8 @@ class TestResources(unittest.TestCase):
             self.assertIn("name", d[0])
 
     def test_reversible(self) -> None:
-        self.assertEqual(Variant.FRESH, Variant.reverse_map["fresh"])
-        self.assertEqual(Faction.HORDE, Faction.reverse_map["horde"])
+        self.assertEqual(Variant.FRESH, Variant.reverse_map["Anniversary"])
+        self.assertEqual(Faction.HORDE, Faction.reverse_map["Horde"])
         self.assertEqual(Region.EU, Region.reverse_map["EU"])
 
     def test_realm_load(self) -> None:
