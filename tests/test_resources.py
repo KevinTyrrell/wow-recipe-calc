@@ -15,10 +15,14 @@
 #  along with this program.  If not, see <https://www.gnu.org/licenses/>
 
 import unittest
+import csv
 
-from csv import DictReader as CSVReader
-from pathlib import Path
+from shutil import rmtree
+from io import StringIO
+from time import time
 
+from wow_recipe_calc.env.constants import FILE_ENCODING
+from wow_recipe_calc.tsm.cache import *
 from wow_recipe_calc.tsm.realm import *
 
 
@@ -56,6 +60,37 @@ class TestResources(unittest.TestCase):
     def _read_csv(path: Path) -> list[dict[str, str]]:
         with open(path, newline = "", encoding = "utf-8") as file:
             return list(CSVReader(file))
+
+class TestCache(unittest.TestCase):
+    def setUp(self) -> None:
+        self.dir_path: Path = Project.cache_root() / "TestCache"
+        self.cache: CacheStore = CacheStore(self.dir_path)
+        self.ts: int = int(time())
+
+    def tearDown(self) -> None:
+        if self.dir_path.exists():
+            rmtree(self.dir_path)
+
+    @staticmethod
+    def make_csv() -> bytes:
+        buffer: StringIO = StringIO()
+        writer: csv.Writer = csv.writer(buffer)
+        writer.writerows([
+            ["items", "ids", "counts"],
+            ["Iron Ore", "23313", "5"],
+        ])
+        return buffer.getvalue().encode(FILE_ENCODING)
+
+    def test_cache_1(self) -> None:
+        self.realm: Realm = FactionRealm(
+            Game.CLASSIC, Region.US, "Nightslayer", Faction.ALLIANCE)
+        slugs: tuple[str, ...] = self.realm.slugify()
+        self.assertIsNone(self.cache.get(slugs))
+        e: Optional[CacheEntry] = self.cache.save(slugs, self.make_csv(), self.ts)
+        self.assertIsNotNone(e)
+        self.assertEqual(e, self.cache.get(slugs))
+        e: CacheEntry  # linter
+        self.cache.discard(e)
 
 
 if __name__ == '__main__':

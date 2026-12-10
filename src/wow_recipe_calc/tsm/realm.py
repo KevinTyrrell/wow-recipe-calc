@@ -18,7 +18,8 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
-from typing import Optional, Any, Self, Mapping, Iterator, Callable
+from typing import Optional, Any, Self, Mapping, Callable
+from types import MappingProxyType as FrozenDict
 from enum import Enum
 from threading import Lock as Mutex
 from csv import DictReader as CSVReader
@@ -27,6 +28,9 @@ from pathlib import Path
 from wow_recipe_calc.env.project import Project
 from wow_recipe_calc.env.constants import FILE_ENCODING
 
+_SLUG_TRANS_TABLE: dict[int, Optional[str]] = str.maketrans({
+    "-": None, "'": None, "(": None, ")": None, " ": "-" })
+
 
 class _LabeledEnum(Enum):
     reverse_map: Mapping[str, Self]
@@ -34,11 +38,11 @@ class _LabeledEnum(Enum):
     def __init__(self, slug: str, code: str, label: Optional[str] = None) -> None:
         self.slug: str = slug
         self.code: str = code
-        self.label: str = code if label is None else code
+        self.label: str = code if label is None else label
 
     def __init_subclass__(cls, **kwargs: Any) -> None:  # allow enum lookup by code
         super().__init_subclass__(**kwargs)
-        cls.reverse_map = { member.code: member for member in cls }
+        cls.reverse_map = FrozenDict({ member.code: member for member in cls })
 
 
 class Region(_LabeledEnum):
@@ -62,15 +66,30 @@ class Variant(_LabeledEnum):
 
 class Game(_LabeledEnum):
     RETAIL = ("retail", "retail", "Retail")
-    PROGRESSION = ("classic-progression", "progression", "Progression")
-    CLASSIC = ("classic", "classic", "Classic")
-    FOREVER = ("forever", "forever", "Forever")
+    PROGRESSION = ("classic-progression", "progression", "Progression",
+                   frozenset(Faction), frozenset(Variant))
+    CLASSIC = ("classic", "classic", "Classic", frozenset(Faction))
+    FOREVER = ("forever", "forever", "Forever", frozenset(Faction))
 
     def __init__(self, slug: str, code: str, label: str,
                  factions: frozenset[Faction] = frozenset(), variants: frozenset[Variant] = frozenset()):
         super().__init__(slug, code, label)
-        self.factions = factions
-        self.variants = variants
+        self.__factions = factions
+        self.__variants = variants
+
+    @property
+    def factions(self) -> frozenset[Faction]:
+        """
+        :return: Faction which factions the game has
+        """
+        return self.__factions
+
+    @property
+    def variants(self) -> frozenset[Variant]:
+        """
+        :return: Game variants which the game supports
+        """
+        return self.__variants
 
 
 @dataclass(frozen = True, slots = True)
@@ -79,18 +98,34 @@ class Realm:
     region: Region
     name: str
 
+    def slugify(self) -> tuple[str, str, str]:
+        """
+        :return: Three slugs of the realm (game, region, name)
+        """
+        return self.game.slug, self.region.slug, self.name.lower().translate(_SLUG_TRANS_TABLE)
+
 
 @dataclass(frozen = True, slots = True)
-class ClassicRealm(Realm):
+class FactionRealm(Realm):
     faction: Faction
 
+    def slugify(self) -> tuple[str, str, str]:
+        game, region, name = super().slugify()
+        return game, region, f"{name}-{self.faction.slug}"
+
 
 @dataclass(frozen = True, slots = True)
-class RulesetRealm(ClassicRealm):
+class RulesetRealm(FactionRealm):
     variant: Variant
 
+    def slugify(self) -> tuple[str, str, str]:
+        if self.variant == Variant.ERA:
+            return super().slugify()
+        game, region, name = super().slugify()
+        return game, f"{region}-{self.variant.slug}", name
 
-_RealmDatabase = Mapping[Game, Mapping[Region, tuple[Realm, ...]]]
+
+type RealmDatabase = Mapping[Game, Mapping[Region, tuple[Realm, ...]]]
 
 
 class RealmCatalog:
@@ -112,17 +147,24 @@ class RealmCatalog:
 
     def __init__(self) -> None:
         if getattr(self, self._INIT_FLAG, False): return
+        self.__realms: RealmDatabase = self._load()
         setattr(self, self._INIT_FLAG, True)
-        self.realms: _RealmDatabase = self._load()
 
-    def _create_realm_factory(self, columns: int) -> Callable[[Game, str, str, *str], Realm]:
+    @property
+    def realms(self) -> RealmDatabase:
+        """
+        :return: Loaded, parsed, & bucketed mappings of realm tuples
+        """
+        return self.__realms
+
+    def _create_realm_factory(self, columns: int) -> Callable[..., Realm]:
         match columns:
             case 2:  # retail realm schema
                 def factory(game: Game, reg: str, name: str, *_: str) -> Realm:
                     return Realm(game, self._parse_region(reg), name)
             case 3:  # classic realm schema
-                def factory(game: Game, reg: str, name: str, *attributes: str) -> ClassicRealm:
-                    return ClassicRealm(game, self._parse_region(reg), name, self._parse_faction(*attributes))
+                def factory(game: Game, reg: str, name: str, *attributes: str) -> FactionRealm:
+                    return FactionRealm(game, self._parse_region(reg), name, self._parse_faction(*attributes))
             case 4:  # classic ruleset realm schema
                 def factory(game: Game, reg: str, name: str, *attributes: str) -> RulesetRealm:
                     region: Region = self._parse_region(reg)
@@ -134,38 +176,38 @@ class RealmCatalog:
 
     def _parse_csv(self, game: Game, reader: CSVReader) -> Mapping[Region, tuple[Realm, ...]]:
         if reader.fieldnames is None:
-            raise RuntimeError(f"csv {game.code} is missing header row")
+            raise ValueError(f"csv {game.code} is missing header row")
         bucket: defaultdict[Region, list[Realm]] = defaultdict(list)
-        cb: Callable[[Game, str, str, *str], Realm] = self._create_realm_factory(len(reader.fieldnames))
+        cb: Callable[..., Realm] = self._create_realm_factory(len(reader.fieldnames))
         for row in reader:
             reg, name, *attributes = row.values()
             realm: Realm = cb(game, reg, name, *attributes)
             bucket[realm.region].append(realm)
-        return { k: tuple(v) for k, v in bucket.items() }
+        return FrozenDict({ k: tuple(v) for k, v in bucket.items() })
 
-    def _load(self) -> _RealmDatabase:
-        buckets: Mapping[Game, Mapping[Region, tuple[Realm, ...]]] = dict()
+    def _load(self) -> RealmDatabase:
+        buckets: dict[Game, Mapping[Region, tuple[Realm, ...]]] = dict()
         for game in Game:
             filename: str = self._CSV_NAME_FMT.format(game = game.code)
             path: Path = Project.resource_root() / self._REALM_DIR / filename
             with open(path, newline = "", encoding = FILE_ENCODING) as file:
                 buckets[game] = self._parse_csv(game, CSVReader(file))
-        return buckets
+        return FrozenDict(buckets)
 
     @staticmethod
     def _parse_region(reg: str) -> Region:
         region: Optional[Region] = Region.reverse_map.get(reg)
-        if region is None: raise RuntimeError(f"invalid region identifier: {reg}")
+        if region is None: raise ValueError(f"invalid region identifier: {reg}")
         return region
 
     @staticmethod
     def _parse_faction(fact: str) -> Faction:
         faction: Optional[Faction] = Faction.reverse_map.get(fact)
-        if faction is None: raise RuntimeError(f"invalid faction identifier: {fact}")
+        if faction is None: raise ValueError(f"invalid faction identifier: {fact}")
         return faction
 
     @staticmethod
     def _parse_variant(var: str) -> Variant:
         variant: Optional[Variant] = Variant.reverse_map.get(var)
-        if variant is None: raise RuntimeError(f"invalid faction identifier: {var}")
+        if variant is None: raise ValueError(f"invalid variant identifier: {var}")
         return variant
