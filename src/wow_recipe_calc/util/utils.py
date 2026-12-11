@@ -16,6 +16,7 @@
 
 from time import time
 from datetime import datetime, timezone
+from typing import NamedTuple
 
 def unix_ts() -> int:
     """
@@ -32,3 +33,23 @@ def parse_utc_timestamp(ts: str) -> datetime:
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo = timezone.utc)  # defaults to UTC
     return dt.astimezone(timezone.utc)
+
+
+class CurrencyCoins(NamedTuple):
+    gold: int
+    silver: int
+    copper: int
+
+    @staticmethod
+    def by_copper(copper: int) -> CurrencyCoins:
+        """
+        :param copper: Total copper to be translated to parts
+        :return: Coins by parts (gold, silver, copper)
+        """
+        if copper < 100:
+            return CurrencyCoins(0, 0, copper)
+        rem_coins, copper_rem = divmod(copper, 100)
+        if rem_coins < 100:
+            return CurrencyCoins(0, rem_coins, copper_rem)
+        gold, silver = divmod(rem_coins, 100)
+        return CurrencyCoins(gold, silver, copper_rem)

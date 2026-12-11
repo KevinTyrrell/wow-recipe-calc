@@ -21,6 +21,7 @@ from typing import Optional, TextIO
 
 from wow_recipe_calc.io_reserved_name.resources.project import Project
 from wow_recipe_calc.util.log_manager import LogManager
+from wow_recipe_calc.env.constants import FILE_ENCODING
 from wow_recipe_calc.crafting_app import CraftingApp
 from wow_recipe_calc.io_reserved_name.arguments import parse_args
 from wow_recipe_calc.view.ui_manager import UIManager
@@ -28,7 +29,6 @@ from wow_recipe_calc.view.ui_manager import UIManager
 logger: Logger = getLogger(__name__)
 
 _LOG_RESOURCE: Path = Path("session.log")
-_DEFAULT_FILE_ENCODING: str = "utf-8"
 
 def main() -> None:
     args: ArgNamespace = parse_args()
@@ -45,7 +45,7 @@ def main() -> None:
 def setup_logging(logs: LogManager) -> Optional[TextIO]:
     resource: Path = Project.resource(_LOG_RESOURCE.stem, ext = _LOG_RESOURCE.suffix)
     try:
-        session: TextIO = resource.open("w", encoding = _DEFAULT_FILE_ENCODING)
+        session: TextIO = resource.open("w", encoding = FILE_ENCODING)
         logs.broadcast(session)  # begin writing logging records into the file
         return session
     except Exception as e:

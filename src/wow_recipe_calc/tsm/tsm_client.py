@@ -20,12 +20,11 @@ import io
 import logging
 
 from urllib.request import Request, urlopen
-from urllib.error import URLError
 from urllib.parse import quote
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType as FrozenDict
-from typing import Mapping, Optional, Any, Callable, TextIO, NamedTuple
+from typing import Mapping, Optional, Any, Callable, TextIO
 from datetime import datetime
 from csv import DictReader as CSVReader
 from collections.abc import Iterator
@@ -40,6 +39,7 @@ logger = logging.getLogger(__name__)
 
 type RealmSlug = tuple[str, str, str]
 
+# Determines how to parse each column of the pricing CSV's
 _ROW_CONVERSION_TBL: dict[str, Callable[[str], Any]] = {
     "itemId": int,
     "name": str,
@@ -51,7 +51,7 @@ _ROW_CONVERSION_TBL: dict[str, Callable[[str], Any]] = {
 }
 
 
-@dataclass(frozen = True, slots = True)
+@dataclass(frozen = True, slots = True)  # field order must match the above
 class ItemPrice:
     item_id: int
     name: str
@@ -60,25 +60,6 @@ class ItemPrice:
     recent: int
     historical: int
     updated_at: datetime
-
-class CurrencyCoins(NamedTuple):
-    gold: int
-    silver: int
-    copper: int
-
-    @staticmethod
-    def by_copper(copper: int) -> CurrencyCoins:
-        """
-        :param copper: Total copper to be translated to parts
-        :return: Coins by parts (gold, silver, copper)
-        """
-        if copper < 100:
-            return CurrencyCoins(0, 0, copper)
-        rem_coins, copper_rem = divmod(copper, 100)
-        if rem_coins < 100:
-            return CurrencyCoins(0, rem_coins, copper_rem)
-        gold, silver = divmod(rem_coins, 100)
-        return CurrencyCoins(gold, silver, copper_rem)
 
 
 class PriceData:
@@ -138,17 +119,6 @@ class TSMClient:
         self.__store.save(slugs, data, unix_ts())
         return pricing
 
-    @staticmethod
-    def _parse_prices_csv(file: TextIO) -> PriceData:  # file or datastream to PriceData instance
-        items: dict[int, ItemPrice] = dict()
-        for row in CSVReader(file):
-            values: Iterator[Any] = (converter(row[column])
-                                     for column, converter in _ROW_CONVERSION_TBL.items())
-            price: ItemPrice = ItemPrice(*values)
-            items[price.item_id] = price
-        if not items: raise ValueError("CSV price data was empty")
-        return PriceData(FrozenDict(items))
-
     def _prices_data_from_cache(self, slugs: RealmSlug) -> Optional[PriceData]:  # attempt to retrieve from cache
         cached: Optional[CacheEntry] = self.__store.get(slugs)
         if cached is None: return None
@@ -165,7 +135,7 @@ class TSMClient:
 
     def _prices_data_from_response(self, body: bytes) -> PriceData:  # retrieve data from response payload
         try:
-            with io.TextIOWrapper(io.BytesIO(body), encoding = FILE_ENCODING) as file:
+            with io.TextIOWrapper(io.BytesIO(body), newline = "", encoding = FILE_ENCODING) as file:
                 return self._parse_prices_csv(file)
         except (UnicodeDecodeError, ValueError) as err:
             raise ValueError(f"invalid pricing response: {err}") from err
@@ -176,3 +146,14 @@ class TSMClient:
         req: Request = Request(url, headers = { "User-Agent": Project.name() })
         with urlopen(req, timeout = self._REQUEST_TIMEOUT) as response:
             return response.read()
+
+    @staticmethod
+    def _parse_prices_csv(file: TextIO) -> PriceData:  # file or datastream to PriceData instance
+        items: dict[int, ItemPrice] = dict()
+        for row in CSVReader(file):
+            values: Iterator[Any] = (converter(row[column])
+                                     for column, converter in _ROW_CONVERSION_TBL.items())
+            price: ItemPrice = ItemPrice(*values)  # only works because they share the same field order
+            items[price.item_id] = price
+        if not items: raise ValueError("CSV price data was empty")
+        return PriceData(items)

@@ -17,13 +17,14 @@
 import argparse
 import logging
 
+from typing import Optional
 from argparse import ArgumentParser
 
 
 def _parse_log_level(value: str) -> int:
     # abuse the fact that logging has these constants pre-defined
-    level: int = getattr(logging, value.upper(), None)
-    if not isinstance(level, int):
+    level: Optional[int] = getattr(logging, value.upper(), None)
+    if type(level) is not int or level not in logging.getLevelNamesMapping().values():
         raise argparse.ArgumentTypeError(
             f"invalid log level: '{value}' — choices: debug, info, warning, error, critical")
     return level
