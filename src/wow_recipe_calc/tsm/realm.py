@@ -66,9 +66,8 @@ class Variant(_LabeledEnum):
 
 class Game(_LabeledEnum):
     RETAIL = ("retail", "retail", "Retail")
-    PROGRESSION = ("classic-progression", "progression", "Progression",
-                   frozenset(Faction), frozenset(Variant))
-    CLASSIC = ("classic", "classic", "Classic", frozenset(Faction))
+    PROGRESSION = ("classic-progression", "progression", "Progression", frozenset(Faction))
+    CLASSIC = ("classic", "classic", "Classic", frozenset(Faction), frozenset(Variant))
     FOREVER = ("forever", "forever", "Forever", frozenset(Faction))
 
     def __init__(self, slug: str, code: str, label: str,

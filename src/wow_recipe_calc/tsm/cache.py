@@ -67,9 +67,9 @@ class CacheStore:
         try:
             tmp_path.write_bytes(data)
         except OSError:
-            logger.exception("Failed to write temporary cache file: %s", tmp_path)
+            logger.exception("failed to write temporary cache file: %s", tmp_path)
             try:
-                tmp_path.unlink(missing_ok=True)
+                tmp_path.unlink(missing_ok = True)  # purge possible malformed file
             except OSError:
                 pass
             return None
@@ -78,19 +78,37 @@ class CacheStore:
         try:
             replace_file(tmp_path, move_path)
         except OSError:
-            logger.exception("Failed to replace cache file: %s", move_path)
+            logger.exception("failed to replace cache file: %s", move_path)
             return CacheEntry(tmp_path, timestamp)
         return CacheEntry(move_path, timestamp)
 
-    @staticmethod
-    def discard(entry: CacheEntry) -> None:
+    @classmethod
+    def discard(cls, entry: CacheEntry) -> None:
         """
         :param entry: Cached entry to be discarded
         """
-        try:
-            entry.path.unlink(missing_ok = True)
-        except OSError:
-            logger.warning("could not remove cached file: %s", entry.path)
+        cls._eject(entry.path)
+
+    def prune(self, cutoff_ts: int) -> None:
+        """
+        Removes all stale cached files and temp files in the cache directory
+
+        :param cutoff_ts: Unix timestamp cutoff point (in the past) to remove cached files by
+        """
+        for path in self.__dir_path.glob(f"*{self._TEMP_FILE_EXT}"):
+            if path.is_file(): self._eject(path)  # eject all temp files
+        for path in self.__dir_path.glob(f"*{self._CACHE_FILE_EXT}"):
+            if not path.is_file(): continue  # skip directories
+            head, _, stamp = path.name.removesuffix(self._CACHE_FILE_EXT).rpartition(self._FILENAME_SEP)
+            if not head or not stamp.isdigit(): continue  # file is not from our module
+            if int(stamp) < cutoff_ts: self._eject(path)
 
     def _make_file_stem(self, key: Key) -> str:  # translates components into a file stem
         return self._FILENAME_SEP.join(key)
+
+    @staticmethod
+    def _eject(path: Path) -> None:
+        try:
+            path.unlink(missing_ok = True)
+        except OSError:
+            logger.warning("cache failed to remove file: %s", path)

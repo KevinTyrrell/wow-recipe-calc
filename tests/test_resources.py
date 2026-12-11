@@ -19,11 +19,9 @@ import csv
 
 from shutil import rmtree
 from io import StringIO
-from time import time
 
-from wow_recipe_calc.env.constants import FILE_ENCODING
-from wow_recipe_calc.tsm.cache import *
 from wow_recipe_calc.tsm.realm import *
+from wow_recipe_calc.tsm.tsm_client import *
 
 
 class TestResources(unittest.TestCase):
@@ -65,7 +63,9 @@ class TestCache(unittest.TestCase):
     def setUp(self) -> None:
         self.dir_path: Path = Project.cache_root() / "TestCache"
         self.cache: CacheStore = CacheStore(self.dir_path)
-        self.ts: int = int(time())
+        self.ts: int = unix_ts()
+        self.realm: Realm = RulesetRealm(
+            Game.CLASSIC, Region.US, "Nightslayer", Faction.ALLIANCE, Variant.FRESH)
 
     def tearDown(self) -> None:
         if self.dir_path.exists():
@@ -82,8 +82,6 @@ class TestCache(unittest.TestCase):
         return buffer.getvalue().encode(FILE_ENCODING)
 
     def test_cache_1(self) -> None:
-        self.realm: Realm = FactionRealm(
-            Game.CLASSIC, Region.US, "Nightslayer", Faction.ALLIANCE)
         slugs: tuple[str, ...] = self.realm.slugify()
         self.assertIsNone(self.cache.get(slugs))
         e: Optional[CacheEntry] = self.cache.save(slugs, self.make_csv(), self.ts)
@@ -92,6 +90,14 @@ class TestCache(unittest.TestCase):
         e: CacheEntry  # linter
         self.cache.discard(e)
 
+    def test_request_1(self) -> None:
+        client: TSMClient = TSMClient(self.dir_path)
+        pricing: PriceData = client.load(self.realm)
+        price: Optional[ItemPrice] = pricing.get(21884)  # Primal Fire
+        self.assertIsNotNone(price)
+        self.assertEqual(price, pricing.get_by_name("Primal Fire"))
+        self.assertLess(100000, price.market_value)
+        self.assertLess(10, CurrencyCoins.by_copper(price.market_value)[0])
 
 if __name__ == '__main__':
     unittest.main()

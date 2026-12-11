@@ -15,6 +15,7 @@
 #  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 from __future__ import annotations
+
 from typing import TypeAlias
 from abc import ABC
 from collections.abc import Mapping, Iterator

@@ -15,6 +15,7 @@
 #  along with this program.  If not, see <https://www.gnu.org/licenses/>
 
 from __future__ import annotations
+
 from typing import TypeVar, Generic, Optional, Iterator, Iterable, Callable, Any, MutableSequence
 from dataclasses import dataclass
 from heapq import heapify, heappush, heappop, heappushpop, heapreplace

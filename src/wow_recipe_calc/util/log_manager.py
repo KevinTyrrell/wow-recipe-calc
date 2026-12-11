@@ -15,6 +15,7 @@
 #  along with this program.  If not, see <https://www.gnu.org/licenses/>
 
 from __future__ import annotations
+
 from logging import getLogger, Logger, LogRecord, Formatter, Handler
 from typing import Optional, Callable, TextIO, TypeAlias
 from collections import deque

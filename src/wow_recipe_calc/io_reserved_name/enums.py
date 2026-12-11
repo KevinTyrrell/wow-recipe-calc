@@ -18,7 +18,6 @@ from __future__ import annotations
 from enum import Enum
 from typing import Self, NamedTuple, Optional
 from collections.abc import Iterator
-from functools import total_ordering
 
 
 class ExpansionData(NamedTuple):
@@ -63,7 +62,7 @@ class Expansion(Enum):
     @property
     def navigation(self) -> str: return self.value.navigation
     @property
-    def portal(self) -> str: return self.value.portal
+    def portal(self) -> Optional[str]: return self.value.portal
     # Comparable methods
     def __lt__(self, other: Self) -> bool:
         if not isinstance(other, Expansion): return NotImplemented
