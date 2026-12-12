@@ -22,7 +22,7 @@ from functools import partial
 
 from wow_recipe_calc.client.wh_client import WHClient
 from wow_recipe_calc.client.tsm_client import TSMClient
-from wow_recipe_calc.io_reserved_name.enums import Expansion, Profession
+from crafts.enums import Expansion, Profession
 from wow_recipe_calc.io_reserved_name.resources.project import Saveable
 from wow_recipe_calc.io_reserved_name.resources.environment import Environment
 from wow_recipe_calc.io_reserved_name.setup_config import SetupConfig

@@ -20,7 +20,7 @@ from typing import TypeVar, Generic, Hashable, Optional, Callable, Iterator, Pro
 from collections import deque
 from collections.abc import Mapping, KeysView
 
-_T = TypeVar("_T", bound=Hashable)
+_T = TypeVar("_T", bound = Hashable)
 
 
 class _Node(Generic[_T]):

@@ -16,7 +16,7 @@
 
 from __future__ import annotations
 
-from typing import TypeVar, Generic, Optional, Iterator, Iterable, Callable, Any, MutableSequence
+from typing import TypeVar, Generic, Optional, Iterator, Iterable, Callable, Any
 from dataclasses import dataclass
 from heapq import heapify, heappush, heappop, heappushpop, heapreplace
 from heapq import heapify_max, heappush_max, heappop_max, heappushpop_max, heapreplace_max
@@ -26,16 +26,15 @@ _T = TypeVar("_T")
 
 @dataclass(frozen=True)
 class _HeapType(Generic[_T]):
-    heapify: Callable[[MutableSequence[_T]], None]
-    push: Callable[[MutableSequence[_T], _T], None]
-    pop: Callable[[MutableSequence[_T]], _T]
-    push_pop: Callable[[MutableSequence[_T], _T], _T]
-    replace: Callable[[MutableSequence[_T], _T], _T]
+    heapify: Callable[[list[_T]], None]
+    push: Callable[[list[_T], _T], None]
+    pop: Callable[[list[_T]], _T]
+    push_pop: Callable[[list[_T], _T], _T]
+    replace: Callable[[list[_T], _T], _T]
 
 _min_heap: _HeapType = _HeapType(heapify, heappush, heappop, heappushpop, heapreplace)
 _max_heap: _HeapType = _HeapType(
-    heapify_max, heappush_max, heappop_max,
-    heappushpop_max, heapreplace_max)
+    heapify_max, heappush_max, heappop_max, heappushpop_max, heapreplace_max)
 
 def _cmp_any(a: _T, b: _T) -> int:
     if a < b: return -1

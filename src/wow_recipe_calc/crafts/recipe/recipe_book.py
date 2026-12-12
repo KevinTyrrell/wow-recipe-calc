@@ -22,7 +22,7 @@ from logging import getLogger, Logger
 from wow_recipe_calc.client.wh_client import WHClient
 from wow_recipe_calc.io_reserved_name.resources.project import Saveable, Loadable, Project
 from wow_recipe_calc.io_reserved_name.resources.json_store import load_json, save_json
-from wow_recipe_calc.io_reserved_name.enums import Expansion, Profession
+from crafts.enums import Expansion, Profession
 from wow_recipe_calc.crafts.recipe.recipe import Recipe, RecipeJson
 from wow_recipe_calc.util.json_wrapper import JsonValue, wrap_json, JSW
 

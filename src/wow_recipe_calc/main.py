@@ -22,8 +22,8 @@ from typing import Optional, TextIO
 from wow_recipe_calc.io_reserved_name.resources.project import Project
 from wow_recipe_calc.util.log_manager import LogManager
 from wow_recipe_calc.env.constants import FILE_ENCODING
+from wow_recipe_calc.env.arguments import parse_args
 from wow_recipe_calc.crafting_app import CraftingApp
-from wow_recipe_calc.io_reserved_name.arguments import parse_args
 from wow_recipe_calc.view.ui_manager import UIManager
 
 logger: Logger = getLogger(__name__)

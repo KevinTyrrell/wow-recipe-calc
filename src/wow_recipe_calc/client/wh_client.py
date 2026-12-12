@@ -28,7 +28,7 @@ from dataclasses import asdict
 
 from wow_recipe_calc.crafts.recipe.recipe import RecipeJson
 from wow_recipe_calc.util.json_wrapper import JsonList, JSW, wrap_json
-from wow_recipe_calc.io_reserved_name.enums import Expansion, Profession
+from crafts.enums import Expansion, Profession
 from wow_recipe_calc.util.throttle import Throttle
 
 logger: Logger = getLogger(__name__)
