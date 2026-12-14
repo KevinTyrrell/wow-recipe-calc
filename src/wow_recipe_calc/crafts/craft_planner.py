@@ -27,7 +27,7 @@ from wow_recipe_calc.crafts.craft_skill import CraftSkiller
 from wow_recipe_calc.crafts.item_db import ItemDB, RecipeEntry, ItemEntry
 from wow_recipe_calc.crafts.price_manager import PriceManager
 from wow_recipe_calc.crafts.recipe.recipe_graph import RecipeGraph, GrayPriortyRecipeGraph
-from wow_recipe_calc.util.heap import Heap
+from util.container.heap import Heap
 
 logger: Logger = getLogger(__name__)
 

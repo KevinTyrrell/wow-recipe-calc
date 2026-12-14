@@ -27,7 +27,7 @@ from requests import Response, get as query
 from dataclasses import asdict
 
 from wow_recipe_calc.crafts.recipe.recipe import RecipeJson
-from wow_recipe_calc.util.json_wrapper import JsonList, JSW, wrap_json
+from util.container.json_wrapper import JsonList, JSW, wrap_json
 from crafts.enums import Expansion, Profession
 from wow_recipe_calc.util.throttle import Throttle
 

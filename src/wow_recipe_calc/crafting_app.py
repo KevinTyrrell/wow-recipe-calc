@@ -32,7 +32,7 @@ from wow_recipe_calc.crafts.recipe.recipe_book import RecipeBook
 from wow_recipe_calc.crafts.price_manager import PriceManager
 from wow_recipe_calc.crafts.recipe.recipe import Recipe
 from wow_recipe_calc.util.throttle import Throttle
-from wow_recipe_calc.util.json_wrapper import JSW
+from util.container.json_wrapper import JSW
 
 logger: Logger = getLogger(__name__)
 

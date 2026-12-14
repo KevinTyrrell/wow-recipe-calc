@@ -22,7 +22,7 @@ from io import StringIO
 
 from wow_recipe_calc.tsm.realm import *
 from wow_recipe_calc.tsm.tsm_client import *
-from wow_recipe_calc.util.json_wrapper import *
+from util.container.json_wrapper import *
 from wow_recipe_calc.util.utils import CurrencyCoins
 
 

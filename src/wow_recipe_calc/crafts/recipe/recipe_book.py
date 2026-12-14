@@ -24,7 +24,7 @@ from wow_recipe_calc.io_reserved_name.resources.project import Saveable, Loadabl
 from wow_recipe_calc.io_reserved_name.resources.json_store import load_json, save_json
 from crafts.enums import Expansion, Profession
 from wow_recipe_calc.crafts.recipe.recipe import Recipe, RecipeJson
-from wow_recipe_calc.util.json_wrapper import JsonValue, wrap_json, JSW
+from util.container.json_wrapper import JsonValue, wrap_json, JSW
 
 logger: Logger = getLogger(__name__)
 

@@ -23,7 +23,7 @@ from wow_recipe_calc.io_reserved_name.resources.json_store import load_json, Jso
 from wow_recipe_calc.io_reserved_name.resources.ttl_cache import TTLCache, CachePolicy
 from wow_recipe_calc.crafts.item_db import ItemDB
 from wow_recipe_calc.client.tsm_client import TSMClient
-from wow_recipe_calc.util.json_wrapper import wrap_json
+from util.container.json_wrapper import wrap_json
 
 logger: Logger = getLogger(__name__)
 
