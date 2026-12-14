@@ -132,6 +132,7 @@ class _ContainerView(Generic[_P]):
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self._payload!r})"  # defer repr to the internal container
+    def __str__(self) -> str: return str(self._payload)
 
 
 class _DictView(_ContainerView[dict[str, _JSONValue]]):
@@ -273,13 +274,13 @@ class _MutableDictView(_DictView):
     def __setattr__(self, name: str, value: object) -> None:
         if not self._verify_name(name, strict = False):
             object.__setattr__(self, name, value)  # allow internal definitions
-        elif hasattr(type(self), name): self._reserved_member()
+        elif hasattr(type(self), name): self._reserved_member(name)
         else: self[name] = value
 
     def __delattr__(self, name: str) -> None:
         if name.startswith("_"):
             object.__delattr__(self, name)
-        elif hasattr(type(self), name): self._reserved_member()
+        elif hasattr(type(self), name): self._reserved_member(name)
         elif name in self._payload:
             del self._payload[name]
         else: raise AttributeError(name)

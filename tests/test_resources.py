@@ -22,6 +22,7 @@ from io import StringIO
 
 from wow_recipe_calc.tsm.realm import *
 from wow_recipe_calc.tsm.tsm_client import *
+from wow_recipe_calc.util.json_wrapper import *
 from wow_recipe_calc.util.utils import CurrencyCoins
 
 
@@ -99,6 +100,84 @@ class TestCache(unittest.TestCase):
         self.assertEqual(price, pricing.get_by_name("Primal Fire"))
         self.assertLess(100000, price.market_value)
         self.assertLess(10, CurrencyCoins.by_copper(price.market_value)[0])
+
+
+class TestEditJSON(unittest.TestCase):
+    def test_edit_json_1(self) -> None:
+        self.wrapper["apples"] = 5
+        self.assertIn("apples", self.wrapper)
+        self.assertEqual(1, len(self.wrapper))
+        self.wrapper.update({ "pears": 2 })
+        self.assertIn("pears", self.wrapper)
+        self.assertEqual(2, len(self.wrapper))
+        self.assertEqual(2, self.wrapper["pears"])
+        self.assertEqual(2, self.wrapper.pears)
+        self.assertRaises(KeyError, lambda: self.wrapper["melon"])
+        self.assertDictEqual({ "apples": 5, "pears": 2 }, dict(self.wrapper))
+
+    def test_edit_nested_json(self) -> None:
+        student: dict[str, Any] = {
+            "age": 5,
+            "enrollment": {
+                "CS151": {
+                    "name": "Object Oriented Programming",
+                    "grades": {
+                        "avg": 79.2,
+                        "lowest": 21.9,
+                        "count": 20
+                    }
+                }
+            }
+        }
+        self.wrapper.update(student)
+        self.assertIn("age", self.wrapper)
+        self.assertEqual(20, self.wrapper.enrollment.CS151.grades.count)
+        self.assertLessEqual(120, sum(self.wrapper.enrollment.CS151.grades.values()))
+        counter: int = 0
+        for k, v in self.wrapper.enrollment.CS151.grades.items():
+            if len(k) >= 3 and v >= 20: counter += 1
+        self.assertEqual(3, counter)
+
+    def test_save_load_json_1(self) -> None:
+        sample: dict[str, str] = {
+            "username": "alex",
+            "password": "block934",
+        }
+        self.wrapper.update(sample)
+        self.wrapper.save()
+        wrapper: ReadOnlyDictFile = read_json(self.jso_path, dict)
+        self.assertTrue(isinstance(wrapper, ReadOnlyDictFile))
+        def mutate(x: ReadOnlyDictFile) -> None:
+            x["causes exception"] = True
+        self.assertRaises(TypeError, mutate, wrapper)
+        self.assertIs(wrapper, wrapper.readonly)
+        wrapper.load()
+        self.assertDictEqual(sample, dict(wrapper))
+        self.assertEqual(str(sample), str(wrapper))
+
+    def test_save_load_json_2(self) -> None:
+        self.assertRaises(IOError, self.wrapper.load)
+        def mutate(x: MutableDictFile) -> None:
+            x.save = dict()
+        self.assertRaises(AttributeError, mutate, self.wrapper)
+
+    def test_edit_json_3(self) -> None:
+        wrapper: MutableListFile = edit_json(self.jso_path, list)
+        wrapper.append(8)
+        wrapper.append(6)
+        wrapper.extend([7, 5, 3, 0, 9])
+        wrapper.save()
+        wrapper = edit_json(self.jso_path, list)
+        wrapper.load()
+        self.assertListEqual([8, 6, 7, 5, 3, 0, 9], list(wrapper))
+
+    def setUp(self) -> None:
+        self.jso_path: Path = Project.cache_root() / "TestEditJSON.json"
+        self.wrapper: MutableDictFile = MutableDictFile(self.jso_path)
+
+    def tearDown(self) -> None:
+        self.jso_path.unlink(missing_ok = True)
+
 
 if __name__ == '__main__':
     unittest.main()
