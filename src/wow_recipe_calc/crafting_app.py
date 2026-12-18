@@ -22,7 +22,6 @@ from functools import partial
 
 from wow_recipe_calc.client.wh_client import WHClient
 from wow_recipe_calc.client.tsm_client import TSMClient
-from crafts.enums import Expansion, Profession
 from wow_recipe_calc.io_reserved_name.resources.project import Saveable
 from wow_recipe_calc.io_reserved_name.resources.environment import Environment
 from wow_recipe_calc.io_reserved_name.setup_config import SetupConfig
@@ -32,16 +31,12 @@ from wow_recipe_calc.crafts.recipe.recipe_book import RecipeBook
 from wow_recipe_calc.crafts.price_manager import PriceManager
 from wow_recipe_calc.crafts.recipe.recipe import Recipe
 from wow_recipe_calc.util.throttle import Throttle
-from util.container.json_wrapper import JSW
 
 logger: Logger = getLogger(__name__)
 
 
 class CraftingApp:
     _RESOURCE_ENV_NAME: str = "setup"
-
-    _DEFAULT_THROTTLE: Throttle = (Throttle.Builder()
-       .add(1, 6).add(12, 60).build())
 
     def __init__(self, throttle: Optional[Throttle] = None) -> None:
         """

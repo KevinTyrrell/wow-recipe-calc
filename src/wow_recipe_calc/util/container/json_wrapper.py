@@ -14,36 +14,6 @@
 #  You should have received a copy of the GNU General Public License
 #  along with this program.  If not, see <https://www.gnu.org/licenses/>
 
-"""
-Dot-accessible wrappers around JSON files, specialized by root kind (dict or list).
-
-    cfg = edit_json(path, dict).load()      # MutableDictFile
-    cfg.settings.volume = 50
-    cfg.settings.effects.append("reverb")
-    cfg.save()
-
-    students = read_json(path, list).load() # ReadOnlyListFile
-    print(students[5].courses[3].course_id)
-
-    ro = cfg.readonly                       # read-only view over the same data
-    ro.settings.volume = 60                 # raises AttributeError
-
-Design:
-  * The kind of every node (dict or list) is decided once, when a raw value is wrapped
-    (see _wrap_value). From then on the node's *class* says what it supports: dict views have
-    get()/keys()/attribute access, list views have slicing; neither pretends to be the other.
-  * Mutable views extend read-only views (like Mapping / MutableMapping). Mutability propagates
-    to children through _wrap_value.
-  * Only root (file) wrappers have path / load() / save(). Child views never do.
-  * Views are thin windows onto the original dict/list; nothing is copied on read. Replacing a
-    node, or calling load() again, detaches views obtained earlier.
-  * Values assigned through a mutable view are validated and deep-copied (see _plain).
-  * Attribute access maps to JSON object keys, except names starting with "_" or colliding with a
-    method/property of the view. Use item syntax (node["items"]) for those and for keys that are
-    not identifiers.
-  * Not thread-safe.
-"""
-
 from __future__ import annotations
 
 import os
@@ -383,6 +353,7 @@ class _MutableFileMixin(_FileMixin[_P]):
         :param indent: JSON indentation, or None for compact output
         """
         text: str = json.dumps(self._payload, indent = indent, ensure_ascii = False, allow_nan = False)
+        self._path.parent.mkdir(parents = True, exist_ok = True)  # ensure parent dir exists
         fd, tmp_name = make_temp(dir = self._path.parent, prefix = f"{self._path.name}.", suffix = self._TEMP_FILE_EXT)
         tmp: Path = Path(tmp_name)
         try:  # attempt to write to the temp file

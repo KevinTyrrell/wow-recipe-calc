@@ -22,7 +22,9 @@ from io import StringIO
 
 from wow_recipe_calc.tsm.realm import *
 from wow_recipe_calc.tsm.tsm_client import *
-from util.container.json_wrapper import *
+from wow_recipe_calc.util.container.json_wrapper import *
+from wow_recipe_calc.crafts.item_db import *
+
 from wow_recipe_calc.util.utils import CurrencyCoins
 
 
@@ -177,6 +179,26 @@ class TestEditJSON(unittest.TestCase):
 
     def tearDown(self) -> None:
         self.jso_path.unlink(missing_ok = True)
+
+
+class TestItemDB(unittest.TestCase):
+    class FailToFind(ItemNameSource):
+        def get_item_name(self, item_id: int) -> Optional[str]:
+            return None
+
+
+    def setUp(self) -> None:
+        self.path: Path = Project.resource_root() / "data/items/item_db.json"
+        self.db: ItemDB = ItemDB(self.path, self.FailToFind())
+
+    def test_item_db_1(self) -> None:
+        self.assertIsNotNone(self.db.item(818))  # Tigerseye
+        self.assertIsNotNone(self.db.item(3864))  # Citrine
+        self.assertRaises(LookupError, lambda: self.db.id("Does Not Exist"))
+        self.assertRaises(LookupError, lambda: self.db.name(0))
+        self.assertEqual("malachite", self.db.name(774))
+        self.assertEqual("Tigerseye", self.db.formal(818))
+        self.assertEqual(1529, self.db.id("jade"))
 
 
 if __name__ == '__main__':
