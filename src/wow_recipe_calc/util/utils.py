@@ -16,7 +16,9 @@
 
 from time import time
 from datetime import datetime, timezone
-from typing import NamedTuple
+from typing import NamedTuple, Mapping, Self, Any, ClassVar, Mapping
+from types import MappingProxyType as FrozenDict
+from enum import Enum, EnumType
 
 def unix_ts() -> int:
     """
@@ -33,6 +35,39 @@ def parse_utc_timestamp(ts: str) -> datetime:
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo = timezone.utc)  # defaults to UTC
     return dt.astimezone(timezone.utc)
+
+
+class _ReverseEnumType(EnumType):
+    _REVERSE_MAP: ClassVar[str] = "reverse_map"
+
+    def __new__(metacls, name: str, bases: tuple[type, ...],
+                namespace: Any, **kwargs: Any) -> Any:
+        cls: _ReverseEnumType = super().__new__(metacls, name, bases, namespace, **kwargs)
+        reverse_map: FrozenDict[str, ReverseEnum] = FrozenDict({member.key: member for member in cls})
+        type.__setattr__(cls, metacls._REVERSE_MAP, reverse_map)  # definition
+        return cls
+
+    def __setattr__(cls, name: str, value: object) -> None:
+        if name == _ReverseEnumType._REVERSE_MAP and name in cls.__dict__:
+            raise AttributeError(f"{_ReverseEnumType._REVERSE_MAP} cannot be reassigned")  # reject mutations
+        super().__setattr__(name, value)
+
+
+class ReverseEnum(Enum, metaclass = _ReverseEnumType):
+    reverse_map: ClassVar[Mapping[str, Self]]  # declaration
+
+    def __init__(self, key: str) -> None:
+        """
+        :param key: Unique key, used to retrieve the enum instance
+        """
+        self.__key: str = key
+
+    @property
+    def key(self) -> str:
+        """
+        :return: Unique key, used to retrieve the enum instance
+        """
+        return self.__key
 
 
 class CurrencyCoins(NamedTuple):

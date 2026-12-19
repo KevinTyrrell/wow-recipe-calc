@@ -15,6 +15,7 @@
 #  along with this program.  If not, see <https://www.gnu.org/licenses/>
 
 from __future__ import annotations
+
 from dataclasses import dataclass
 from typing import Mapping, Optional
 from types import MappingProxyType as ReadOnlyMap
@@ -23,7 +24,7 @@ from logging import getLogger, Logger
 logger: Logger = getLogger(__name__)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen = True)
 class RecipeJson:
     name: str
     learned: int
@@ -36,7 +37,7 @@ class RecipeJson:
     specialization: Optional[str] = None
 
 
-@dataclass(frozen=True)
+@dataclass(frozen = True)
 class Recipe:
     name: str
     learned: int

@@ -31,7 +31,7 @@ class ItemNameSource(Protocol):
 
 @dataclass(frozen = True, slots = True)
 class Item:
-    item_id: int
+    id: int
     name: str
     formal: str
 
@@ -68,7 +68,7 @@ class ItemDB:
         :param item_name: Name of the item to query with
         :return: ID of the item, corresponding to the name
         """
-        return self[self._format_name(item_name)].item_id
+        return self[self._format_name(item_name)].id
 
     def name(self, item_id: int) -> str:
         """

@@ -18,13 +18,13 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
-from typing import Optional, Any, Self, Mapping, Callable
-from types import MappingProxyType as FrozenDict
-from enum import Enum
+from typing import Optional, Mapping, Callable
 from threading import Lock as Mutex
 from csv import DictReader as CSVReader
+from types import MappingProxyType as FrozenDict
 from pathlib import Path
 
+from wow_recipe_calc.util.utils import ReverseEnum
 from wow_recipe_calc.env.project import Project
 from wow_recipe_calc.env.constants import FILE_ENCODING
 
@@ -32,47 +32,46 @@ _SLUG_TRANS_TABLE: dict[int, Optional[str]] = str.maketrans({
     "-": None, "'": None, "(": None, ")": None, " ": "-" })
 
 
-class _LabeledEnum(Enum):
-    reverse_map: Mapping[str, Self]
+class _LabeledEnum(ReverseEnum):
+    def __init__(self, key: str, code: str, label: Optional[str] = None) -> None:
+        super().__init__(key)
+        self.__code: str = code
+        self.__label: str = key if label is None else label
 
-    def __init__(self, slug: str, code: str, label: Optional[str] = None) -> None:
-        self.slug: str = slug
-        self.code: str = code
-        self.label: str = code if label is None else label
-
-    def __init_subclass__(cls, **kwargs: Any) -> None:  # allow enum lookup by code
-        super().__init_subclass__(**kwargs)
-        cls.reverse_map = FrozenDict({ member.code: member for member in cls })
+    @property
+    def code(self) -> str: return self.__code
+    @property
+    def label(self) -> str: return self.__label
 
 
 class Region(_LabeledEnum):
-    KR = ("kr", "KR", "Korea")
-    TW = ("tw", "TW", "Taiwan")
-    US = ("us", "US", "United States")
-    EU = ("eu", "EU", "Europe")
+    KR = ("KR", "kr", "Korea")
+    TW = ("TW", "tw", "Taiwan")
+    US = ("US", "us", "United States")
+    EU = ("EU", "eu", "Europe")
 
 
 class Faction(_LabeledEnum):
-    HORDE = ("horde", "Horde")
-    ALLIANCE = ("alliance", "Alliance")
+    HORDE = ("Horde", "horde")
+    ALLIANCE = ("Alliance", "alliance")
 
 
 class Variant(_LabeledEnum):
-    HC = ("hc", "Hardcore")
-    SOD = ("sod", "Season of Discovery")
-    FRESH = ("fresh", "Anniversary")
-    ERA = ("era", "Era")
+    HC = ("Hardcore", "hc")
+    SOD = ("Season of Discovery", "sod")
+    FRESH = ("Anniversary", "fresh")
+    ERA = ("Era", "era")
 
 
 class Game(_LabeledEnum):
-    RETAIL = ("retail", "retail", "Retail")
-    PROGRESSION = ("classic-progression", "progression", "Progression", frozenset(Faction))
-    CLASSIC = ("classic", "classic", "Classic", frozenset(Faction), frozenset(Variant))
-    FOREVER = ("forever", "forever", "Forever", frozenset(Faction))
+    RETAIL = ("Retail", "retail")
+    PROGRESSION = ("Progression", "classic-progression", frozenset(Faction))
+    CLASSIC = ("Classic", "classic", frozenset(Faction), frozenset(Variant))
+    FOREVER = ("Forever", "forever", frozenset(Faction))
 
-    def __init__(self, slug: str, code: str, label: str,
+    def __init__(self, key: str, code: str, label: Optional[str] = None,
                  factions: frozenset[Faction] = frozenset(), variants: frozenset[Variant] = frozenset()):
-        super().__init__(slug, code, label)
+        super().__init__(key, code, label)
         self.__factions = factions
         self.__variants = variants
 
@@ -101,7 +100,7 @@ class Realm:
         """
         :return: Three slugs of the realm (game, region, name)
         """
-        return self.game.slug, self.region.slug, self.name.lower().translate(_SLUG_TRANS_TABLE)
+        return self.game.code, self.region.code, self.name.lower().translate(_SLUG_TRANS_TABLE)
 
 
 @dataclass(frozen = True, slots = True)
@@ -110,7 +109,7 @@ class FactionRealm(Realm):
 
     def slugify(self) -> tuple[str, str, str]:
         game, region, name = super().slugify()
-        return game, region, f"{name}-{self.faction.slug}"
+        return game, region, f"{name}-{self.faction.code}"
 
 
 @dataclass(frozen = True, slots = True)
@@ -121,7 +120,7 @@ class RulesetRealm(FactionRealm):
         if self.variant == Variant.ERA:
             return super().slugify()
         game, region, name = super().slugify()
-        return game, f"{region}-{self.variant.slug}", name
+        return game, f"{region}-{self.variant.code}", name
 
 
 type RealmDatabase = Mapping[Game, Mapping[Region, tuple[Realm, ...]]]
@@ -175,7 +174,7 @@ class RealmCatalog:
 
     def _parse_csv(self, game: Game, reader: CSVReader) -> Mapping[Region, tuple[Realm, ...]]:
         if reader.fieldnames is None:
-            raise ValueError(f"csv {game.code} is missing header row")
+            raise ValueError(f"csv {game.__code} is missing header row")
         bucket: defaultdict[Region, list[Realm]] = defaultdict(list)
         cb: Callable[..., Realm] = self._create_realm_factory(len(reader.fieldnames))
         for row in reader:

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import io
 import logging
+from urllib.error import HTTPError
 
 from urllib.request import Request, urlopen
 from urllib.parse import quote
@@ -144,8 +145,13 @@ class TSMClient:
         game, region, realm = (quote(s, safe = "-") for s in slugs)  # non-ASCII-safe
         url: str = self._ENDPOINT_FMT.format(game = game, region = region, realm = realm)
         req: Request = Request(url, headers = { "User-Agent": Project.name() })
-        with urlopen(req, timeout = self._REQUEST_TIMEOUT) as response:
-            return response.read()
+        try:
+            with urlopen(req, timeout=self._REQUEST_TIMEOUT) as response:
+                return response.read()
+        except HTTPError as err:
+            raise OSError(f"TSM API request failed: (HTTP {err.code}): {err.reason}, URL: {url}") from err
+        except URLError as err:
+            raise OSError(f"TSM API request failed: {err.reason}, URL: {url}") from err
 
     @staticmethod
     def _parse_prices_csv(file: TextIO) -> PriceData:  # file or datastream to PriceData instance

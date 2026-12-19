@@ -40,7 +40,7 @@ class TestResources(unittest.TestCase):
         self.assertTrue(Project.storage_root().is_dir())
 
     def test_realm_data(self) -> None:
-        realm_stubs: tuple[str, ...] = ("progression", "classic", "forever", "retail")
+        realm_stubs: tuple[str, ...] = ("classic-progression", "classic", "forever", "retail")
         for realm in realm_stubs:
             filename: str = f"realm-names-{realm}.csv"
             p: Path = Project.resource_root() / "data/realms" / filename
