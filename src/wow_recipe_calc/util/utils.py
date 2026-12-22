@@ -14,9 +14,11 @@
 #  You should have received a copy of the GNU General Public License
 #  along with this program.  If not, see <https://www.gnu.org/licenses/>
 
+from __future__ import annotations
+
 from time import time
 from datetime import datetime, timezone
-from typing import NamedTuple, Mapping, Self, Any, ClassVar, Mapping
+from typing import NamedTuple, Self, Any, ClassVar, Mapping, Hashable, TypeVar, Generic
 from types import MappingProxyType as FrozenDict
 from enum import Enum, EnumType
 
@@ -36,36 +38,38 @@ def parse_utc_timestamp(ts: str) -> datetime:
         dt = dt.replace(tzinfo = timezone.utc)  # defaults to UTC
     return dt.astimezone(timezone.utc)
 
+_ReverseKey = TypeVar("_ReverseKey", bound = Hashable)
+
 
 class _ReverseEnumType(EnumType):
     _REVERSE_MAP: ClassVar[str] = "reverse_map"
 
-    def __new__(metacls, name: str, bases: tuple[type, ...],
-                namespace: Any, **kwargs: Any) -> Any:
+    def __new__(metacls, name: str, bases: tuple[type, ...], namespace: Any, **kwargs: Any) -> Any:
         cls: _ReverseEnumType = super().__new__(metacls, name, bases, namespace, **kwargs)
-        reverse_map: FrozenDict[str, ReverseEnum] = FrozenDict({member.key: member for member in cls})
-        type.__setattr__(cls, metacls._REVERSE_MAP, reverse_map)  # definition
+        # Skip building the map on the abstract base class itself if it has no members
+        reverse_map: FrozenDict[Any, ReverseEnum] = FrozenDict({member.key: member for member in cls})
+        type.__setattr__(cls, metacls._REVERSE_MAP, reverse_map)
         return cls
 
     def __setattr__(cls, name: str, value: object) -> None:
-        if name == _ReverseEnumType._REVERSE_MAP and name in cls.__dict__:
-            raise AttributeError(f"{_ReverseEnumType._REVERSE_MAP} cannot be reassigned")  # reject mutations
+        if name == cls._REVERSE_MAP and name in cls.__dict__:
+            raise AttributeError(f"{cls._REVERSE_MAP} cannot be reassigned")
         super().__setattr__(name, value)
 
 
-class ReverseEnum(Enum, metaclass = _ReverseEnumType):
-    reverse_map: ClassVar[Mapping[str, Self]]  # declaration
+class ReverseEnum(Enum, Generic[_ReverseKey], metaclass = _ReverseEnumType):
+    reverse_map: ClassVar[Mapping[Any, Self]]
 
-    def __init__(self, key: str) -> None:
+    def __init__(self, key: _ReverseKey) -> None:
         """
-        :param key: Unique key, used to retrieve the enum instance
+        :param key: Unique hashable key used to retrieve the enum instance.
         """
-        self.__key: str = key
+        self.__key: _ReverseKey = key
 
     @property
-    def key(self) -> str:
+    def key(self) -> _ReverseKey:
         """
-        :return: Unique key, used to retrieve the enum instance
+        :return: Unique key used to retrieve the enum instance.
         """
         return self.__key
 

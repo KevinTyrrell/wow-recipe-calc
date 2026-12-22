@@ -25,7 +25,7 @@ from copy import deepcopy
 from math import isfinite
 from pathlib import Path
 from collections.abc import Iterable, Iterator, KeysView, Mapping
-from typing import Any, NoReturn, Optional, Self, SupportsIndex, overload, ClassVar, TypeVar, Generic
+from typing import Any, NoReturn, Optional, Self, SupportsIndex, overload, ClassVar, TypeVar, Generic, Final
 
 from wow_recipe_calc.env.constants import FILE_ENCODING
 
@@ -38,6 +38,9 @@ type _JSONArray = list[_JSONValue]
 # A precise type union would make chained access such as
 # `students[5].courses[3].course_id` a type error at every step
 type _Node = Any
+
+# sentinel: distinguishes "no default given" from default = None
+MISSING: Final = object()
 
 _P = TypeVar("_P", _JSONObject, _JSONArray)
 
@@ -65,15 +68,15 @@ def _convert_to_json_object(value: Mapping[str, object]) -> _JSONObject:
     return parsed
 
 
-# sentinel: distinguishes "no default given" from default = None
-_MISSING: Final = object()
-
-
 class _ContainerView(Generic[_P]):
     _MUTABLE: ClassVar[bool] = False  # by default, wrappers are read-only
     _BASE_CONTAINER: ClassVar[type[Any]]  # dict or list; set by _DictView / _ListView (a ClassVar cannot mention _P)
 
     def __init__(self, payload: _P) -> None:
+        if not isinstance(payload, self._BASE_CONTAINER):
+            expected: str = self._BASE_CONTAINER.__name__
+            received: str = type(payload).__name__
+            raise TypeError(f"{type(self).__name__} requires {expected}, got {received}")
         self._payload: _P = payload  # underlying dict / list instance
 
     def _wrap(self, value: _JSONValue) -> _Simple | _DictView | _ListView:
@@ -86,23 +89,19 @@ class _ContainerView(Generic[_P]):
         """
         return deepcopy(self._payload)
 
-    def __len__(self) -> int:
-        """
-        :return: Number of elements stored inside the wrapped container
-        """
-        return len(self._payload)
+    # mutable data is unhashable, thus the wrapper is unhashable
+    __hash__ = None  # type: ignore[assignment]
 
     def __eq__(self, other: object) -> bool:
         if isinstance(other, _ContainerView):
             return bool(self._payload == other._payload)
         return bool(self._payload == other)
 
-    # mutable data is unhashable, thus the wrapper is unhashable
-    __hash__ = None  # type: ignore[assignment]
-
+    def __len__(self) -> int: return len(self._payload)
+    def __bool__(self) -> bool: return len(self._payload) > 0
+    def __str__(self) -> str: return str(self._payload)
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self._payload!r})"  # defer repr to the internal container
-    def __str__(self) -> str: return str(self._payload)
 
 
 class _DictView(_ContainerView[dict[str, _JSONValue]]):
@@ -115,14 +114,13 @@ class _DictView(_ContainerView[dict[str, _JSONValue]]):
         """
         return _DictView(self._payload) if self._MUTABLE else self  # already read-only: nothing to do
 
-    def get(self, key: str, default: object = None) -> _Node:
+    def get(self, key: str, default: object = MISSING) -> _Node:
         """
         :param key: Key to be queried
-        :param default: Default value to return if key is not found, or None
+        :param default: Value to return if the key is absent (defaults to MISSING)
         :return: Value associated with the key, or default
         """
-        payload: dict[str, _JSONValue] = self._payload
-        return self._wrap(payload[key]) if key in payload else default
+        return self._wrap(self._payload[key]) if key in self._payload else default
 
     def keys(self) -> KeysView[str]:
         """
@@ -190,12 +188,9 @@ class _ListView(_ContainerView[list[_JSONValue]]):
         return _ListView(self._payload) if self._MUTABLE else self  # already read-only: nothing to do
 
     @overload
-    def __getitem__(self, key: SupportsIndex) -> _Node:
-        ...
-
+    def __getitem__(self, key: SupportsIndex) -> _Node: ...
     @overload
-    def __getitem__(self, key: slice) -> list[_Node]:
-        ...
+    def __getitem__(self, key: slice) -> list[_Node]: ...
 
     def __getitem__(self, key: SupportsIndex | slice) -> _Node | list[_Node]:
         if isinstance(key, slice):
@@ -224,14 +219,14 @@ class _MutableDictView(_DictView):
         merged.update(kwargs)
         self._payload.update(_convert_to_json_object(merged))
 
-    def pop(self, key: str, default: object = _MISSING) -> _Node:
+    def pop(self, key: str, default: object = MISSING) -> _Node:
         """
         :param key: Key to retrieve the value of
         :param default: Default value to return if the key does not exist
         :return: Value of the corresponding key/value pair, or default if DNE
         """
         if key in self._payload: return self._wrap(self._payload.pop(key))
-        if default is _MISSING: raise KeyError(key)
+        if default is MISSING: raise KeyError(key)
         return default  # caller supplies default, so do not wrap it
 
     def __setitem__(self, key: str, value: object) -> None:
@@ -373,6 +368,10 @@ class _MutableFileMixin(_FileMixin[_P]):
 
 
 # Exposed JSON wrapper classes
+class ReadOnlyDict(_DictView): ...
+class ReadOnlyList(_ListView): ...
+class MutableDict(_MutableDictView): ...
+class MutableList(_MutableListView): ...
 class ReadOnlyDictFile(_FileMixin[_JSONObject], _DictView): ...
 class ReadOnlyListFile(_FileMixin[_JSONArray], _ListView): ...
 class MutableDictFile(_MutableFileMixin[_JSONObject], _MutableDictView): ...
