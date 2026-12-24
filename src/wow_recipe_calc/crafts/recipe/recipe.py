@@ -14,14 +14,12 @@
 #  You should have received a copy of the GNU General Public License
 #  along with this program.  If not, see <https://www.gnu.org/licenses/>
 
-from dataclasses import dataclass
 from typing import Mapping, Optional, Any
 from types import MappingProxyType as ReadOnlyMap
 from logging import getLogger, Logger
 
 from wow_recipe_calc.crafts.item_db import ItemDB, Item
 from wow_recipe_calc.util.container.json_wrapper import ReadOnlyDict, MISSING, ReadOnlyList
-from wow_recipe_calc.util.utils import ReverseEnum
 
 logger: Logger = getLogger(__name__)
 
@@ -36,31 +34,6 @@ class _RecipeSchema:
     PRODUCES = "produces"
     SOURCES = "sources"
     SPECIALIZATION = "specialization"
-
-
-class RecipeSource(ReverseEnum):
-    CRAFTED = (1, "Crafted")
-    DROP = (2, "Drop")
-    QUEST = (4, "Quest")
-    VENDOR = (5, "Vendor")
-    TRAINER = (6, "Trainer")
-    FISHING = (16, "Fishing")
-    PICKPOCKET = (21, "Pickpocket")
-
-    def __init__(self, source_id: int, label: str) -> None:
-        super().__init__(source_id)
-        self.__label: str = label
-
-    @property
-    def label(self) -> str:
-        """
-        :return: Formal label of the recipe source
-        """
-        return self.__label
-
-
-class RecipeSpecialization(ReverseEnum):
-    ...
 
 
 class RecipeParser:
@@ -99,7 +72,7 @@ class RecipeParser:
     @property
     def produces(self) -> float:
         produces: float = self._required_param(_RecipeSchema.PRODUCES)
-        if produces <= 1:
+        if produces < 1:
             raise ValueError(f"recipe produce yield must be at least 1: {produces}, json: {self.__raw.python_repr()}")
         return float(produces)
 
@@ -123,10 +96,6 @@ class RecipeParser:
         try: text: Optional[str] = self.__raw.specialization
         except AttributeError: return None  # key absent
         return None if text is None else Specialization.from_str(text)
-
-    def _item(self, item_id: int) -> Item:
-        if item_id <= 0: raise ValueError(f"item ID must be positive, received: {item_id}")  # never ask the server
-        return self.__items[item_id]
 
     def _retrieve_item(self, item_id: int) -> Item:
         item: Optional[Item] = self.__item_db.item(item_id)
