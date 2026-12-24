@@ -62,9 +62,9 @@ class Variant(_TsmEnum):
 
 class Game(_TsmEnum):
     RETAIL = ("Retail", "retail")
-    PROGRESSION = ("Progression", "classic-progression", frozenset(Faction))
-    CLASSIC = ("Classic", "classic", frozenset(Faction), frozenset(Variant))
-    FOREVER = ("Forever", "forever", frozenset(Faction))
+    PROGRESSION = ("Progression", "classic-progression", None, frozenset(Faction))
+    CLASSIC = ("Classic", "classic", None, frozenset(Faction), frozenset(Variant))
+    FOREVER = ("Forever", "forever", None, frozenset(Faction))
 
     def __init__(self, key: str, slug: str, label: Optional[str] = None,
                  factions: frozenset[Faction] = frozenset(), variants: frozenset[Variant] = frozenset()):
@@ -75,7 +75,7 @@ class Game(_TsmEnum):
     @property
     def factions(self) -> frozenset[Faction]:
         """
-        :return: Faction which factions the game has
+        :return: Factions which the game allows
         """
         return self.__factions
 

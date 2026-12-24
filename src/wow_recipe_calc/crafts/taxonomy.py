@@ -14,30 +14,22 @@
 #  You should have received a copy of the GNU General Public License
 #  along with this program.  If not, see <https://www.gnu.org/licenses/>
 
-"""
-The closed sets which classify a recipe: when it was introduced (Expansion), what it belongs to
-(Profession, Specialization) and how it is obtained (RecipeSource).
-
-Expansion and Profession are plain enums: they are chosen from a GUI, never decoded from API data.
-Specialization and RecipeSource arrive in recipe data as numeric IDs, so they are ReverseEnums
-(`Specialization.reverse_map.get(spec_id)`).
-"""
-
 from __future__ import annotations
 
 from collections.abc import Iterator
-from enum import Enum, auto
+from enum import auto
 from functools import total_ordering, cached_property
 from pathlib import Path
 from typing import Final, Optional
 
-from wow_recipe_calc.util.utils import ReverseEnum
+from wow_recipe_calc.util.enum_utils import LabelReverseEnum, LabelEnum
 from wow_recipe_calc.env.constants import WOWHEAD_BASE_URL
 from wow_recipe_calc.env.project import Project
+from wow_recipe_calc.env.constants import RECIPE_DIR_NAV
 
 
 @total_ordering
-class Expansion(Enum):
+class Expansion(LabelEnum):
     CLASSIC = auto(), "World of Warcraft", "vanilla", "classic"
     BURNING_CRUSADE = auto(), "The Burning Crusade", "tbc", "tbc"
     WRATH = auto(), "Wrath of the Lich King", "wotlk", "wotlk"
@@ -53,14 +45,14 @@ class Expansion(Enum):
     LAST_TITAN = auto(), "The Last Titan", "retail"
 
     def __init__(self, ordinal: int, label: str, navigation: str, portal: Optional[str] = None) -> None:
+        super().__init__(label)
         self.__ordinal: int = ordinal
-        self.__label: str = label
         self.__navigation: str = navigation
         self.__portal: Optional[str] = portal
 
     def ordinal(self) -> int:
         """
-        :return: Order of the
+        :return: Ordinal of the expansion
         """
         return self.__ordinal
 
@@ -73,34 +65,53 @@ class Expansion(Enum):
 
     @cached_property
     def path(self) -> Path:
-        return Project.resource_root() / "data" / self.__navigation
+        return Project.resource_root() / RECIPE_DIR_NAV / self.__navigation
 
     def __lt__(self, other: object) -> bool:
         if not isinstance(other, Expansion): return NotImplemented
         return self.__ordinal < other.__ordinal
 
 
-class Profession(Enum):
-    # label, resource, portal (entry point for requesting recipes), expansion introduced, secondary?
-    ALCHEMY = ("Alchemy", "alchemy", "professions/alchemy", Expansion.CLASSIC)
-    BLACKSMITHING = ("Blacksmithing", "blacksmithing", "professions/blacksmithing", Expansion.CLASSIC)
-    COOKING = ("Cooking", "cooking", "secondary-skills/cooking", Expansion.CLASSIC, True)
-    ENCHANTING = ("Enchanting", "enchanting", "professions/enchanting", Expansion.CLASSIC)
-    ENGINEERING = ("Engineering", "engineering", "professions/engineering", Expansion.CLASSIC)
-    INSCRIPTION = ("Inscription", "inscription", "professions/inscription", Expansion.WRATH)
-    JEWELCRAFTING = ("Jewelcrafting", "jewelcrafting", "professions/jewelcrafting", Expansion.BURNING_CRUSADE)
-    LEATHERWORKING = ("Leatherworking", "leatherworking", "professions/leatherworking", Expansion.CLASSIC)
-    TAILORING = ("Tailoring", "tailoring", "professions/tailoring", Expansion.CLASSIC)
+class Profession(LabelEnum):
+    ALCHEMY = ("Alchemy", "alchemy")
+    BLACKSMITHING = ("Blacksmithing", "blacksmithing")
+    COOKING = ("Cooking", "cooking")
+    ENCHANTING = ("Enchanting", "enchanting")
+    ENGINEERING = ("Engineering", "engineering")
+    INSCRIPTION = ("Inscription", "inscription", Expansion.WRATH)
+    JEWELCRAFTING = ("Jewelcrafting", "jewelcrafting", Expansion.BURNING_CRUSADE)
+    LEATHERWORKING = ("Leatherworking", "leatherworking")
+    TAILORING = ("Tailoring", "tailoring")
 
-    def __init__(self, label: str, resource: str, portal: str, introduced: Expansion, secondary: bool = False) -> None:
-        self.label: Final = label
-        self.resource: Final = resource
-        self.portal: Final = portal
-        self.introduced: Final = introduced  # first expansion in which the profession existed
-        self.secondary: Final = secondary  # secondary skills (e.g. Cooking) are learned alongside the two primaries
+    def __init__(self, label: str, resource: str, introduced: Expansion = Expansion.CLASSIC) -> None:
+        super().__init__(label)
+        self.__resource: str = resource
+        self.__introduced: Expansion = introduced
+
+    @cached_property
+    def portal(self) -> str:
+        """
+        :return: WH navigation portal corresponding to the profession
+        """
+        if self.secondary: return f"secondary-skills/{self.__resource}"
+        return f"professions/{self.__resource}"
+
+    @property
+    def secondary(self) -> bool:
+        """
+        :return: True if this profession is a secondary skill
+        """
+        return self == Profession.COOKING  # no point in supporting bandaging
+
+    @property
+    def introduced(self) -> Expansion:
+        """
+        :return: Expansion when the profession was first introduced
+        """
+        return self.introduced
 
     @classmethod
-    def available_in(cls, expansion: Expansion) -> Iterator[Profession]:
+    def availability(cls, expansion: Expansion) -> Iterator[Profession]:
         """
         :param expansion: Expansion to query
         :return: Professions which existed in the expansion
@@ -108,30 +119,49 @@ class Profession(Enum):
         return (p for p in cls if p.introduced <= expansion)
 
 
-class Specialization(ReverseEnum):
-
-    # ID notes: values are Wowhead spell IDs of the specialization. Wowhead page titles confirm 9787, 9788, 10660,
-    # 20222 and 26801. The rest are marked "unverified": check them against your recipe data and remove the mark.
-    ARMORSMITH = (9788, "Armorsmith", Profession.BLACKSMITHING, Expansion.CLASSIC)
-    WEAPONSMITH = (9787, "Weaponsmith", Profession.BLACKSMITHING, Expansion.CLASSIC)
-    GNOMISH_ENGINEER = (20219, "Gnomish Engineer", Profession.ENGINEERING, Expansion.CLASSIC)  # unverified
-    GOBLIN_ENGINEER = (20222, "Goblin Engineer", Profession.ENGINEERING, Expansion.CLASSIC)
-    DRAGONSCALE = (10656, "Dragonscale Leatherworking", Profession.LEATHERWORKING, Expansion.CLASSIC)  # unverified
-    ELEMENTAL = (10658, "Elemental Leatherworking", Profession.LEATHERWORKING, Expansion.CLASSIC)  # unverified
-    TRIBAL = (10660, "Tribal Leatherworking", Profession.LEATHERWORKING, Expansion.CLASSIC)
+class Specialization(LabelReverseEnum):
+    ARMORSMITH = (9788, "Armorsmith", Profession.BLACKSMITHING)
+    WEAPONSMITH = (9787, "Weaponsmith", Profession.BLACKSMITHING)
+    GNOMISH_ENGINEER = (20219, "Gnomish Engineer", Profession.ENGINEERING)  # unverified
+    GOBLIN_ENGINEER = (20222, "Goblin Engineer", Profession.ENGINEERING)
+    DRAGONSCALE = (10656, "Dragonscale Leatherworking", Profession.LEATHERWORKING)  # unverified
+    ELEMENTAL = (10658, "Elemental Leatherworking", Profession.LEATHERWORKING)  # unverified
+    TRIBAL = (10660, "Tribal Leatherworking", Profession.LEATHERWORKING)
     MOONCLOTH = (26798, "Mooncloth Tailoring", Profession.TAILORING, Expansion.BURNING_CRUSADE)  # unverified
     SHADOWEAVE = (26801, "Shadoweave Tailoring", Profession.TAILORING, Expansion.BURNING_CRUSADE)
     SPELLFIRE = (26797, "Spellfire Tailoring", Profession.TAILORING, Expansion.BURNING_CRUSADE)  # unverified
 
-    def __init__(self, spec_id: int, label: str, profession: Profession, introduced: Expansion) -> None:
-        super().__init__(spec_id)
-        self.label: Final = label
-        self.profession: Final = profession
-        self.introduced: Final = introduced  # expansion which introduced the specialization
+    def __init__(self, spec_id: int, label: str,
+                 profession: Profession, introduced: Expansion = Expansion.CLASSIC) -> None:
+        super().__init__(spec_id, label)
+        self.__profession: Profession = profession
+        self.__introduced: Expansion = introduced
+
+    @property
+    def profession(self) -> Profession:
+        """
+        :return: Profession which the specialization belongs to
+        """
+        return self.__profession
+
+    @property
+    def introduced(self) -> Expansion:
+        """
+        :return: Expansion when the specialization was first introduced
+        """
+        return self.__introduced
+
+    @classmethod
+    def availability(cls, expansion: Expansion, profession: Profession) -> Iterator[Specialization]:
+        """
+        :param expansion: Expansion to query
+        :param profession: Profession to query
+        :return: Specializations which existed in the expansion for the profession
+        """
+        return (p for p in cls if (profession is p.profession and expansion <= p.introduced))
 
 
-class RecipeSource(ReverseEnum):
-    """How a recipe is obtained, keyed by the source ID found in recipe data."""
+class RecipeSource(LabelReverseEnum):
     CRAFTED = (1, "Crafted")
     DROP = (2, "Drop")
     QUEST = (4, "Quest")
@@ -139,7 +169,3 @@ class RecipeSource(ReverseEnum):
     TRAINER = (6, "Trainer")
     FISHING = (16, "Fishing")
     PICKPOCKET = (21, "Pickpocket")
-
-    def __init__(self, source_id: int, label: str) -> None:
-        super().__init__(source_id)
-        self.label: Final = label
